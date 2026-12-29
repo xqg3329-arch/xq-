@@ -1,0 +1,53 @@
+
+name: Build PandaAttendance APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Unzip Android project
+        run: |
+          mkdir -p project
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "No ZIP file found"
+            exit 1
+          fi
+          unzip -q "$ZIP_FILE" -d project
+          echo "Extracted files:"
+          find project -maxdepth 3 -type f | head -80
+
+      - name: Build APK
+        run: |
+          GRADLE_FILE=$(find project -name gradlew -type f | head -n 1)
+          if [ -n "$GRADLE_FILE" ]; then
+            chmod +x "$GRADLE_FILE"
+            cd "$(dirname "$GRADLE_FILE")"
+            ./gradlew assembleDebug
+          else
+            echo "Gradle Wrapper is missing. Build cannot continue."
+            exit 1
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PandaAttendance-APK
+          path: project/**/build/outputs/apk/debug/*.apk
