@@ -34,17 +34,19 @@ jobs:
           echo "Extracted files:"
           find project -maxdepth 3 -type f | head -80
 
+            - name: Build APK
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Gradle
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gradle
+
       - name: Build APK
         run: |
-          GRADLE_FILE=$(find project -name gradlew -type f | head -n 1)
-          if [ -n "$GRADLE_FILE" ]; then
-            chmod +x "$GRADLE_FILE"
-            cd "$(dirname "$GRADLE_FILE")"
-            ./gradlew assembleDebug
-          else
-            echo "Gradle Wrapper is missing. Build cannot continue."
-            exit 1
-          fi
+          find project -name build.gradle.kts -print
+          cd project
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
