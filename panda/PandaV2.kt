@@ -282,7 +282,7 @@ private fun RecordsScreen(
  val earned=logs.groupBy{it.project.ifBlank{"未分类项目"}}.mapValues{it.value.sumOf{e->e.pay}}
  val paid=payments.groupBy{it.project}.mapValues{it.value.sumOf{p->p.amount}}
  val names=(earned.keys+paid.keys).distinct().sorted()
- val outstanding=names.sumOf{(earned[it]?:0.0)-(paid[it]?:0.0)}
+ val outstanding=names.sumOf{((earned[it]?:0.0)-(paid[it]?:0.0)).coerceAtLeast(0.0)}
  LazyColumn(modifier.padding(horizontal=15.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=15.dp,bottom=90.dp)){
   item{Text("工资结算",color=INK,fontSize=22.sp,fontWeight=FontWeight.Bold)}
   item{Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=N)){Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("当前未结工资",color=Color(0xFFD8E9FF),fontSize=13.sp);Text(if(hide)"¥ ••••••"else cash(outstanding),color=Color.White,fontSize=30.sp,fontWeight=FontWeight.ExtraBold);Text("累计应得 "+(if(hide)"¥••••"else cash(earned.values.sum()))+"   ·   已收 "+(if(hide)"¥••••"else cash(paid.values.sum())),color=Color(0xFFD8E9FF),fontSize=11.sp);Button(onClick={project=names.firstOrNull{(earned[it]?:0.0)-(paid[it]?:0.0)>0}.orEmpty();amount="";date=LocalDate.now().toString();method="银行卡";note="";error="";show=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=N)){Text("＋ 登记收款",fontWeight=FontWeight.Bold)}}}}
