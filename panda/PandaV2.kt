@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
@@ -357,7 +358,7 @@ private fun CalendarPage(
  val earned=logs.groupBy{it.project}.mapValues{e->e.value.sumOf{it.pay}}
  val paid=payments.groupBy{it.project}.mapValues{e->e.value.sumOf{it.amount}}
  val projectNames=(earned.keys+projects.keys+paid.keys).filter{it.isNotBlank()}.distinct().sorted()
- Column(modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){
+ Column(modifier.verticalScroll(rememberScrollState()).padding(15.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){
   Text("我的",color=INK,fontSize=22.sp,fontWeight=FontWeight.Bold)
   Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text("项目管理",color=INK,fontWeight=FontWeight.Bold,fontSize=17.sp);Text("每个项目独立保存日薪、标准工时和加班规则。历史记工不会因修改规则而变化。",color=MUT,fontSize=11.sp);Button(onClick={editName="";projectName="";projectRate=rate;projectHours=standard;projectMode=mode;projectValue=value;showProject=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=N)){Text("＋ 新建项目",color=Color.White)}
    if(projects.isEmpty())Text("还没有保存项目规则。新增项目后即可在记工时选择。",color=MUT,fontSize=12.sp)
