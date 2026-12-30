@@ -123,7 +123,8 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
  val intro by animateFloatAsState(1f,animationSpec=tween(850,easing=FastOutSlowInEasing),label="splashIntro")
  val pulse=rememberInfiniteTransition(label="pandaPulse").animateFloat(initialValue=.985f,targetValue=1.025f,animationSpec=infiniteRepeatable(tween(1450,easing=FastOutSlowInEasing),RepeatMode.Reverse),label="pandaBreath").value
  LaunchedEffect(Unit){delay(3000);onEnter()}
- Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEAF5FF),Color(0xFFB9DCFF),Color(0xFF6FADEB))))) {
+ BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEAF5FF),Color(0xFFB9DCFF),Color(0xFF6FADEB))))) {
+  val artSize=minOf(248.dp,maxHeight*.42f,maxWidth*.72f)
   Canvas(Modifier.fillMaxSize()){
    val w=size.width;val h=size.height
    drawCircle(Color.White.copy(alpha=.34f),w*.16f,Offset(w*.12f,h*.13f))
@@ -132,12 +133,12 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
    drawLine(Color(0xFF397CBF).copy(alpha=.55f),Offset(w*.58f,h*.38f),Offset(w*.96f,h*.25f),5f)
    drawLine(Color(0xFF397CBF).copy(alpha=.55f),Offset(w*.75f,h*.32f),Offset(w*.75f,h*.76f),4f)
   }
-  Column(Modifier.fillMaxSize().padding(horizontal=28.dp,vertical=54.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceBetween){
+  Column(Modifier.fillMaxSize().padding(horizontal=28.dp,vertical=maxHeight*.055f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceBetween){
    Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.graphicsLayer{alpha=intro;scaleX=.94f+.06f*intro;scaleY=.94f+.06f*intro}){
     Text("熊猫记工",color=Color(0xFF104B8E),fontSize=34.sp,fontWeight=FontWeight.ExtraBold)
     Text("记工更轻松 · 工资更清晰",color=Color(0xFF2D659D),fontSize=14.sp,fontWeight=FontWeight.SemiBold)
    }
-   PandaArt(Modifier.size(248.dp).scale(pulse).graphicsLayer{alpha=intro})
+   PandaArt(Modifier.size(artSize).scale(pulse).graphicsLayer{alpha=intro})
    Column(horizontalAlignment=Alignment.CenterHorizontally){
     Text("认真记录每一天的努力",color=Color(0xFF174C83),fontSize=16.sp,fontWeight=FontWeight.Bold)
     Spacer(Modifier.height(8.dp))
