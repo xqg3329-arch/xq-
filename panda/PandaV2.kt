@@ -237,6 +237,7 @@ private fun RecordsScreen(
  val overtime=records.sumOf{it.overtimeHours}
  LazyColumn(modifier.padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(11.dp),contentPadding=PaddingValues(top=13.dp,bottom=96.dp)){
   item{Text("记工明细",color=INK,fontSize=22.sp,fontWeight=FontWeight.ExtraBold)}
+  item{HomeCalendar(month,records,hide,onMonth,onPick)}
   item{
    Card(shape=RoundedCornerShape(19.dp),colors=CardDefaults.cardColors(containerColor=N)){
     Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
