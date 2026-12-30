@@ -176,7 +176,7 @@ private fun HomeScreen(modifier: Modifier, month: YearMonth, onMonth: (YearMonth
     entries: List<WorkEntry>, total: Double, days: Double, overtime: Double, allowance: Double, hidden: Boolean,
     onEdit: (WorkEntry) -> Unit, onDelete: (WorkEntry) -> Unit) {
     val byDate = entries.associateBy { it.date }
-    LazyColumn(modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 12.dp, bottom = 90.dp)) {
+    LazyColumn(modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp)) {
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Pale), shape = RoundedCornerShape(22.dp)) {
                 Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
