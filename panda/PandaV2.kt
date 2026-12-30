@@ -116,6 +116,41 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
 @Composable private fun Metric(label:String,value:String){Column{Text(value,color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold);Text(label,color=Color(0xFFB6C3D9),fontSize=10.sp)}}
 @Composable private fun Week(){Row(Modifier.fillMaxWidth()){listOf("日","一","二","三","四","五","六").forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,color=MUT,fontSize=11.sp)}}}
 @Composable
+private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMonth:(YearMonth)->Unit,onPick:(LocalDate,LogItem?)->Unit){
+ val byDate=items.associateBy{it.date}
+ Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){
+  Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+   Row(verticalAlignment=Alignment.CenterVertically){
+    Text("出勤日历",Modifier.weight(1f),color=INK,fontSize=15.sp,fontWeight=FontWeight.Bold)
+    TextButton(onClick={onMonth(month.minusMonths(1))}){Text("‹",color=N,fontSize=22.sp)}
+    Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月")),color=INK,fontWeight=FontWeight.Bold,fontSize=13.sp)
+    TextButton(onClick={onMonth(month.plusMonths(1))}){Text("›",color=N,fontSize=22.sp)}
+   }
+   Week()
+   val offset=month.atDay(1).dayOfWeek.value%7
+   val rows=((offset+month.lengthOfMonth()+6)/7)
+   repeat(rows){week->
+    Row(Modifier.fillMaxWidth()){
+     repeat(7){column->
+      val day=week*7+column-offset+1
+      Box(Modifier.weight(1f).height(48.dp).padding(2.dp),contentAlignment=Alignment.Center){
+       if(day in 1..month.lengthOfMonth()){
+        val date=month.atDay(day);val entry=byDate[date.toString()]
+        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(entry!=null)B else BG).clickable{onPick(date,entry)}.padding(vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+         Text("$day",color=if(date==LocalDate.now())N else INK,fontWeight=if(date==LocalDate.now())FontWeight.ExtraBold else FontWeight.Medium,fontSize=13.sp)
+         if(entry!=null)Text(if(hide)"已记"else cash(entry.pay),fontSize=8.sp,color=GREEN,maxLines=1)
+        }
+       }
+      }
+     }
+    }
+   }
+   Text("点击任意日期即可补记或修改当天记录",color=MUT,fontSize=10.sp)
+  }
+ }
+}
+
+@Composable
 private fun Home(
  modifier:Modifier, month:YearMonth, onMonth:(YearMonth)->Unit, items:List<LogItem>, allItems:List<LogItem>,
  total:Double, days:Double, ot:Double, extra:Double, pending:Double, hide:Boolean,
@@ -136,6 +171,7 @@ private fun Home(
     Box(Modifier.size(48.dp).clip(CircleShape).background(B),contentAlignment=Alignment.Center){Text("🐼",fontSize=28.sp)}
    }
   }
+  item{HomeCalendar(month,items,hide,onMonth,onPick)}
   item{
    Card(shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=N)){
     Column(Modifier.fillMaxWidth().padding(17.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
