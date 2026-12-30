@@ -85,7 +85,7 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
  var otMode by remember{mutableStateOf(pref(context).getString("overtimeMode","固定单价")?:"固定单价")}
  var otValue by remember{mutableStateOf(pref(context).getString("overtimeValue","40")?:"40")}
  val list=logs.filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}
- val total=list.sumOf{it.pay};val days=list.sumOf{it.days};val ot=list.sumOf{it.overtimeHours};val extra=list.sumOf{it.allowance}
+ val total=list.sumOf{it.pay};val days=list.groupBy{it.date}.values.sumOf{day->day.sumOf{it.days}.coerceAtMost(1.0)};val ot=list.sumOf{it.overtimeHours};val extra=list.sumOf{it.allowance}
  BackHandler(enabled = !splash) { if (editing != null || tab == 4) { editing = null; tab = 0 } else if (tab != 0) { tab = 0 } else { val now = System.currentTimeMillis(); if (now - lastBack < 2000L) (context as? Activity)?.finish() else { lastBack = now; Toast.makeText(context, "再按一次退出熊猫记工", Toast.LENGTH_SHORT).show() } } }
  MaterialTheme(colorScheme=lightColorScheme(primary=N,secondary=G,background=BG,surface=Color.White,onSurface=INK)){
   when{
@@ -367,7 +367,7 @@ private fun CalendarPage(
   }
   val projectNames=listOf("全部项目")+scopedItems.map{it.project}.filter{it.isNotBlank()}.distinct().sorted()
   val filtered=if(selected=="全部项目")scopedItems else scopedItems.filter{it.project==selected}
-  val custom=filtered.filter{it.useCustom}.sumOf{it.customPay};val regular=filtered.filterNot{it.useCustom};val base=regular.sumOf{it.base};val overtime=regular.sumOf{it.otPay};val extra=regular.sumOf{it.allowance};val total=filtered.sumOf{it.pay};val days=filtered.sumOf{it.days};val ot=filtered.sumOf{it.overtimeHours}
+  val custom=filtered.filter{it.useCustom}.sumOf{it.customPay};val regular=filtered.filterNot{it.useCustom};val base=regular.sumOf{it.base};val overtime=regular.sumOf{it.otPay};val extra=regular.sumOf{it.allowance};val total=filtered.sumOf{it.pay};val days=filtered.groupBy{it.date}.values.sumOf{day->day.sumOf{it.days}.coerceAtMost(1.0)};val ot=filtered.sumOf{it.overtimeHours}
   val periodLabel=when(scope){"本年"->month.year.toString()+"年";"自定义"->rangeStart.format(DateTimeFormatter.ofPattern("yyyy年M月d日"))+" 至 "+rangeEnd.format(DateTimeFormatter.ofPattern("yyyy年M月d日"));else->month.format(DateTimeFormatter.ofPattern("yyyy年M月"))}
   LazyColumn(modifier.padding(horizontal=15.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=14.dp,bottom=90.dp)){
    item{Text("工资统计",color=INK,fontSize=22.sp,fontWeight=FontWeight.Bold)}
