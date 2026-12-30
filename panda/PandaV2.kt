@@ -30,6 +30,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.UUID
 import kotlinx.coroutines.delay
 
 private val N=Color(0xFF1687F8); private val B=Color(0xFFDCEEFF); private val G=Color(0xFF1687F8)
@@ -39,7 +40,8 @@ private fun pref(c:Context)=c.getSharedPreferences("panda_work",0)
 private fun cash(v:Double)="¥"+String.format(Locale.CHINA,"%,.2f",v)
 private fun hours()=(2..20).map{it/2.0}
 private data class LogItem(val date:String,val project:String,val attendance:String,val workHours:Double,val dayRate:Double,
- val standardHours:Double,val overtimeHours:Double,val overtimeMode:String,val overtimeValue:Double,val allowance:Double,val note:String){
+ val standardHours:Double,val overtimeHours:Double,val overtimeMode:String,val overtimeValue:Double,val allowance:Double,val note:String,
+ val id:String=UUID.randomUUID().toString()){
  val days get()=when(attendance){"一个工"->1.0;"半天"->0.5;"选小时"->if(standardHours>0)workHours/standardHours else 0.0;else->0.0}
  val base get()=when(attendance){"一个工"->dayRate;"半天"->dayRate/2;"选小时"->if(standardHours>0)dayRate/standardHours*workHours else 0.0;else->0.0}
  val otPay get()=if(overtimeMode=="倍率")(if(standardHours>0)dayRate/standardHours else 0.0)*overtimeValue*overtimeHours else overtimeValue*overtimeHours
@@ -48,12 +50,12 @@ private data class LogItem(val date:String,val project:String,val attendance:Str
 private fun loadLogs(c:Context):List<LogItem>{
  val raw=pref(c).getString("entries","[]")?:"[]"
  return runCatching{val a=JSONArray(raw);(0 until a.length()).map{i->val o=a.getJSONObject(i)
-  if(o.has("attendance")) LogItem(o.optString("date"),o.optString("project",""),o.optString("attendance","一个工"),o.optDouble("workHours",9.0),o.optDouble("dayRate",0.0),o.optDouble("standardHours",9.0),o.optDouble("overtimeHours",0.0),o.optString("overtimeMode","固定单价"),o.optDouble("overtimeValue",0.0),o.optDouble("allowance",0.0),o.optString("note",""))
+  if(o.has("attendance")) LogItem(o.optString("date"),o.optString("project",""),o.optString("attendance","一个工"),o.optDouble("workHours",9.0),o.optDouble("dayRate",0.0),o.optDouble("standardHours",9.0),o.optDouble("overtimeHours",0.0),o.optString("overtimeMode","固定单价"),o.optDouble("overtimeValue",0.0),o.optDouble("allowance",0.0),o.optString("note",""),o.optString("id").ifBlank{UUID.randomUUID().toString()})
   else {val m=o.optString("morning","上班");val a2=o.optString("afternoon","上班");val h=(if(m=="上班")o.optDouble("morningHours",4.5) else if(m=="半天")4.5 else 0.0)+(if(a2=="上班")o.optDouble("afternoonHours",4.5) else if(a2=="半天")4.5 else 0.0);val att=if(h==0.0)"休息" else if(h>=9)"一个工" else if(h==4.5)"半天" else "选小时"
-   LogItem(o.optString("date"),o.optString("project",""),att,h,o.optDouble("dayRate",0.0),9.0,o.optDouble("overtimeHours",0.0),"固定单价",o.optDouble("overtimeRate",0.0),o.optDouble("allowance",0.0),o.optString("note",""))}
- }.distinctBy{it.date}}.getOrDefault(emptyList())
+   LogItem(o.optString("date"),o.optString("project",""),att,h,o.optDouble("dayRate",0.0),9.0,o.optDouble("overtimeHours",0.0),"固定单价",o.optDouble("overtimeRate",0.0),o.optDouble("allowance",0.0),o.optString("note",""),o.optString("id").ifBlank{UUID.randomUUID().toString()})}
+ }}.getOrDefault(emptyList())
 }
-private fun saveLogs(c:Context,ls:List<LogItem>){val a=JSONArray();ls.forEach{e->a.put(JSONObject().put("date",e.date).put("project",e.project).put("attendance",e.attendance).put("workHours",e.workHours).put("dayRate",e.dayRate).put("standardHours",e.standardHours).put("overtimeHours",e.overtimeHours).put("overtimeMode",e.overtimeMode).put("overtimeValue",e.overtimeValue).put("allowance",e.allowance).put("note",e.note))};pref(c).edit().putString("entries",a.toString()).apply()}
+private fun saveLogs(c:Context,ls:List<LogItem>){val a=JSONArray();ls.forEach{e->a.put(JSONObject().put("id",e.id).put("date",e.date).put("project",e.project).put("attendance",e.attendance).put("workHours",e.workHours).put("dayRate",e.dayRate).put("standardHours",e.standardHours).put("overtimeHours",e.overtimeHours).put("overtimeMode",e.overtimeMode).put("overtimeValue",e.overtimeValue).put("allowance",e.allowance).put("note",e.note))};pref(c).edit().putString("entries",a.toString()).apply()}
 
 @Composable fun PandaV2(context:Context){
  val logs=remember{mutableStateListOf<LogItem>().also{it.addAll(loadLogs(context))}}
@@ -69,7 +71,7 @@ private fun saveLogs(c:Context,ls:List<LogItem>){val a=JSONArray();ls.forEach{e-
   when{
    splash->Splash{ splash=false }
    editing!=null||tab==4->Editor(editing,picked,rate.toDoubleOrNull()?:0.0,standard.toDoubleOrNull()?:9.0,otMode,otValue.toDoubleOrNull()?:40.0,{editing=null;tab=0}){item->
-    editing?.let{old->logs.removeAll{it.date==old.date}};logs.removeAll{it.date==item.date};logs.add(item);saveLogs(context,logs);month=YearMonth.from(LocalDate.parse(item.date));editing=null;tab=0}
+    editing?.let{old->logs.removeAll{it.id==old.id}};logs.add(item);saveLogs(context,logs);month=YearMonth.from(LocalDate.parse(item.date));editing=null;tab=0}
    else->Scaffold(containerColor=BG,topBar={Row(Modifier.fillMaxWidth().background(N).padding(horizontal=18.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("熊猫记工",color=GL,fontSize=21.sp,fontWeight=FontWeight.ExtraBold);Text("记工更轻松 · 工资更清晰",color=Color(0xFFB9C7DF),fontSize=11.sp)};IconButton(onClick={hide=!hide}){Icon(if(hide)Icons.Default.VisibilityOff else Icons.Default.Visibility,"隐私模式",tint=G)}}},
     bottomBar={NavigationBar(containerColor=Color.White){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.BarChart,null)},label={Text("统计")},colors=nav());NavigationBarItem(tab==2,{tab=2},{Icon(Icons.Default.Person,null)},label={Text("我的")},colors=nav())}},
     floatingActionButton={if(tab!=2)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Icon(Icons.Default.Add,"新增记工")}}){pad->
@@ -174,7 +176,7 @@ private fun Home(
             }
         }
         item { Text("本月记工记录", color = INK, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
-        items(items.sortedByDescending { it.date }, key = { it.date }) { entry ->
+        items(items.sortedByDescending { it.date }, key = { it.id }) { entry ->
             EntryCard(
                 entry,
                 hide,
