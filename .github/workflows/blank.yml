@@ -5,7 +5,7 @@ on:
   push:
     paths:
       - '*.zip'
-      - '.github/workflows/**'
+      - '.github/workflows/**'\n      - 'panda/**'
 
 jobs:
   build:
@@ -35,7 +35,7 @@ jobs:
           unzip -q "$ZIP_FILE" -d project
           find project -maxdepth 5 -type f | head -100
 
-      - name: Upload extracted source for inspection
+      - name: Apply Panda work ledger screen\n        run: |\n          mkdir -p project/app/src/main/java/com/panda/attendance\n          cp panda/MainActivity.kt project/app/src/main/java/com/panda/attendance/MainActivity.kt\n\n      - name: Upload extracted source for inspection
         uses: actions/upload-artifact@v4
         with:
           name: PandaAttendance-Source
