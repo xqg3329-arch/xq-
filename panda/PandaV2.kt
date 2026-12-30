@@ -187,7 +187,82 @@ private fun Home(
         }
     }
 }
-@Composable private fun CalendarPage(modifier:Modifier,month:YearMonth,onMonth:(YearMonth)->Unit,items:List<LogItem>,hide:Boolean,onPick:(LocalDate,LogItem?)->Unit){val by=items.associateBy{it.date};Column(modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){Text("出勤日历",color=INK,fontSize=22.sp,fontWeight=FontWeight.Bold);Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(21.dp)){Column(Modifier.padding(12.dp)){Row(verticalAlignment=Alignment.CenterVertically){TextButton(onClick={onMonth(month.minusMonths(1))}){Text("‹",color=N,fontSize=24.sp)};Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月")),Modifier.weight(1f),textAlign=TextAlign.Center,color=INK,fontWeight=FontWeight.Bold);TextButton(onClick={onMonth(month.plusMonths(1))}){Text("›",color=N,fontSize=24.sp)}};Week();val off=month.atDay(1).dayOfWeek.value%7;val count=((off+month.lengthOfMonth()+6)/7)*7;repeat(count/7){w->Row(Modifier.fillMaxWidth()){repeat(7){c->val d=w*7+c-off+1;Box(Modifier.weight(1f).height(51.dp).padding(2.dp),contentAlignment=Alignment.Center){if(d in 1..month.lengthOfMonth()){val dt=month.atDay(d);val e=by[dt.toString()];Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(e!=null)Color(0xFFEAF0FB)else Color.Transparent).clickable{onPick(dt,e)},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text("$d",color=INK);if(e!=null)Text(if(hide)"••" else "¥%.0f".format(e.pay),fontSize=9.sp,color=GREEN)}}}}}}}};Text("点选日期，直接新增或修改当天记录",color=MUT,fontSize=12.sp)}}
+@Composable
+private fun CalendarPage(
+    modifier: Modifier,
+    month: YearMonth,
+    onMonth: (YearMonth) -> Unit,
+    items: List<LogItem>,
+    hide: Boolean,
+    onPick: (LocalDate, LogItem?) -> Unit
+) {
+    val byDate = items.associateBy { it.date }
+    Column(modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("出勤日历", color = INK, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            shape = RoundedCornerShape(21.dp)
+        ) {
+            Column(Modifier.padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { onMonth(month.minusMonths(1)) }) {
+                        Text("‹", color = N, fontSize = 24.sp)
+                    }
+                    Text(
+                        month.format(DateTimeFormatter.ofPattern("yyyy年M月")),
+                        Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        color = INK,
+                        fontWeight = FontWeight.Bold
+                    )
+                    TextButton(onClick = { onMonth(month.plusMonths(1)) }) {
+                        Text("›", color = N, fontSize = 24.sp)
+                    }
+                }
+                Week()
+                val offset = month.atDay(1).dayOfWeek.value % 7
+                val cellCount = ((offset + month.lengthOfMonth() + 6) / 7) * 7
+                repeat(cellCount / 7) { week ->
+                    Row(Modifier.fillMaxWidth()) {
+                        repeat(7) { column ->
+                            val day = week * 7 + column - offset + 1
+                            Box(
+                                Modifier.weight(1f).height(51.dp).padding(2.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (day in 1..month.lengthOfMonth()) {
+                                    val date = month.atDay(day)
+                                    val entry = byDate[date.toString()]
+                                    Column(
+                                        Modifier.fillMaxSize()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(
+                                                if (entry != null) Color(0xFFEAF0FB)
+                                                else Color.Transparent
+                                            )
+                                            .clickable { onPick(date, entry) },
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text("$day", color = INK)
+                                        if (entry != null) {
+                                            Text(
+                                                if (hide) "••" else "¥%.0f".format(entry.pay),
+                                                fontSize = 9.sp,
+                                                color = GREEN
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text("点选日期，直接新增或修改当天记录", color = MUT, fontSize = 12.sp)
+    }
+}
 @Composable private fun EntryCard(e:LogItem,hide:Boolean,onEdit:()->Unit,onDelete:()->Unit){Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(16.dp)){Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(e.date+" · "+e.project.ifBlank{e.attendance},color=INK,fontWeight=FontWeight.Bold);Text(e.attendance+(if(e.attendance=="选小时")" · "+e.workHours+"小时" else "")+" · 加班"+e.overtimeHours+"小时",color=MUT,fontSize=11.sp);if(e.note.isNotBlank())Text(e.note,color=MUT,fontSize=11.sp)};Column(horizontalAlignment=Alignment.End){Text(if(hide)"¥••••" else cash(e.pay),color=GREEN,fontWeight=FontWeight.Bold);Row{IconButton(onClick=onEdit){Icon(Icons.Default.Edit,"编辑",tint=MUT)};IconButton(onClick=onDelete){Icon(Icons.Default.Delete,"删除",tint=MUT)}}}}}}
 @Composable private fun Stats(modifier:Modifier,month:YearMonth,total:Double,days:Double,ot:Double,extra:Double,hide:Boolean){Column(modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){Text("工资统计",color=INK,fontSize=22.sp,fontWeight=FontWeight.Bold);Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月")),color=MUT);Card(colors=CardDefaults.cardColors(containerColor=N),shape=RoundedCornerShape(22.dp)){Column(Modifier.fillMaxWidth().padding(20.dp)){Text("本月累计工资",color=Color(0xFFB9C7DF));Text(if(hide)"¥••••••" else cash(total),color=GL,fontSize=30.sp,fontWeight=FontWeight.ExtraBold)}};Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(17.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){StatLine("出勤天数",if(hide)"••" else "%.1f 天".format(days));StatLine("加班时长",if(hide)"••" else "%.1f 小时".format(ot));StatLine("补贴及其他",if(hide)"¥••••" else cash(extra))}};Text("基本工资 + 加班工资 + 补贴及其他 = 当天共计",color=MUT,fontSize=12.sp)}}
 @Composable private fun StatLine(a:String,b:String){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(a,color=MUT);Text(b,color=INK,fontWeight=FontWeight.Bold)}}
