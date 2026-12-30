@@ -1,5 +1,8 @@
 package com.panda.attendance
 import android.content.Context
+import android.app.Activity
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,13 +63,14 @@ private fun saveLogs(c:Context,ls:List<LogItem>){val a=JSONArray();ls.forEach{e-
 @Composable fun PandaV2(context:Context){
  val logs=remember{mutableStateListOf<LogItem>().also{it.addAll(loadLogs(context))}}
  var splash by remember{mutableStateOf(true)};var tab by remember{mutableIntStateOf(0)};var editing by remember{mutableStateOf<LogItem?>(null)}
- var picked by remember{mutableStateOf(LocalDate.now())};var month by remember{mutableStateOf(YearMonth.now())};var hide by remember{mutableStateOf(false)}
+ var picked by remember{mutableStateOf(LocalDate.now())};var month by remember{mutableStateOf(YearMonth.now())};var hide by remember{mutableStateOf(false)};var lastBack by remember{mutableLongStateOf(0L)}
  var rate by remember{mutableStateOf(pref(context).getString("dayRate",pref(context).getString("rate","300"))?:"300")}
  var standard by remember{mutableStateOf(pref(context).getString("standardHours","9")?:"9")}
  var otMode by remember{mutableStateOf(pref(context).getString("overtimeMode","固定单价")?:"固定单价")}
  var otValue by remember{mutableStateOf(pref(context).getString("overtimeValue","40")?:"40")}
  val list=logs.filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}
  val total=list.sumOf{it.pay};val days=list.sumOf{it.days};val ot=list.sumOf{it.overtimeHours};val extra=list.sumOf{it.allowance}
+ BackHandler(enabled = !splash) { if (editing != null || tab == 4) { editing = null; tab = 0 } else if (tab != 0) { tab = 0 } else { val now = System.currentTimeMillis(); if (now - lastBack < 2000L) (context as? Activity)?.finish() else { lastBack = now; Toast.makeText(context, "再按一次退出熊猫记工", Toast.LENGTH_SHORT).show() } } }
  MaterialTheme(colorScheme=lightColorScheme(primary=N,secondary=G,background=BG,surface=Color.White,onSurface=INK)){
   when{
    splash->Splash{ splash=false }
