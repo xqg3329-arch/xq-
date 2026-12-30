@@ -35,6 +35,13 @@ jobs:
           unzip -q "$ZIP_FILE" -d project
           find project -maxdepth 5 -type f | head -100
 
+      - name: Upload extracted source for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: PandaAttendance-Source
+          path: project/**
+          if-no-files-found: error
+
       - name: Build APK
         run: |
           cd project
