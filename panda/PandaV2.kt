@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -86,14 +87,105 @@ private fun saveLogs(c:Context,ls:List<LogItem>){val a=JSONArray();ls.forEach{e-
 @Composable private fun PandaArt(modifier:Modifier){Canvas(modifier){val w=size.width;val h=size.height;drawRect(Brush.verticalGradient(listOf(Color(0xFF2A5C91),Color(0xFF102747))));for(i in 0..5){val x=w*(.02f+i*.18f);val bh=h*(.17f+(i%3)*.05f);drawRect(Color(0xFF284A70),Offset(x,h*.66f-bh),Size(w*.12f,bh))};val y=h*.27f;drawLine(G,Offset(w*.4f,y),Offset(w*.96f,y),5f);drawLine(G,Offset(w*.54f,y),Offset(w*.54f,h*.68f),5f);drawLine(G,Offset(w*.54f,y),Offset(w*.46f,y+h*.12f),3f);drawLine(G,Offset(w*.54f,y),Offset(w*.66f,y+h*.12f),3f);drawRoundRect(Color(0xFF123B72),Offset(w*.14f,h*.68f),Size(w*.72f,h*.36f));drawCircle(Color(0xFF101827),w*.11f,Offset(w*.31f,h*.44f));drawCircle(Color(0xFF101827),w*.11f,Offset(w*.69f,h*.44f));drawOval(Color(0xFFF5F3EE),Offset(w*.22f,h*.35f),Size(w*.56f,h*.42f));drawOval(Color(0xFF111827),Offset(w*.30f,h*.47f),Size(w*.17f,h*.16f));drawOval(Color(0xFF111827),Offset(w*.53f,h*.47f),Size(w*.17f,h*.16f));drawCircle(Color.White,w*.025f,Offset(w*.4f,h*.54f));drawCircle(Color.White,w*.025f,Offset(w*.6f,h*.54f));drawOval(Color(0xFF111827),Offset(w*.46f,h*.60f),Size(w*.08f,h*.05f));drawArc(G,180f,180f,false,Offset(w*.23f,h*.27f),Size(w*.54f,h*.28f),style=Stroke(w*.065f));drawRoundRect(G,Offset(w*.20f,h*.39f),Size(w*.60f,h*.045f));val p=Path().apply{moveTo(0f,h*.93f);cubicTo(w*.28f,h*.84f,w*.7f,h*.99f,w,h*.88f)};drawPath(p,G,style=Stroke(5f))}}
 @Composable private fun Metric(label:String,value:String){Column{Text(value,color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold);Text(label,color=Color(0xFFB6C3D9),fontSize=10.sp)}}
 @Composable private fun Week(){Row(Modifier.fillMaxWidth()){listOf("日","一","二","三","四","五","六").forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,color=MUT,fontSize=11.sp)}}}
-@Composable private fun Home(modifier:Modifier,month:YearMonth,onMonth:(YearMonth)->Unit,items:List<LogItem>,total:Double,days:Double,ot:Double,extra:Double,hide:Boolean,onPick:(LocalDate,LogItem?)->Unit,onDelete:(LogItem)->Unit){
- val by=items.associateBy{it.date};LazyColumn(modifier.padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=14.dp,bottom=85.dp)){
-  item{Card(shape=RoundedCornerShape(23.dp),colors=CardDefaults.cardColors(containerColor=N)){Column(Modifier.fillMaxWidth().padding(18.dp)){Text("本月累计工资",color=Color(0xFFBAC8DF),fontSize=13.sp);Text(if(hide)"¥ ••••••" else cash(total),color=GL,fontSize=31.sp,fontWeight=FontWeight.ExtraBold);Spacer(Modifier.height(12.dp));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Metric("出勤天数",if(hide)"••" else "%.1f天".format(days));Metric("加班时长",if(hide)"••" else "%.1f小时".format(ot));Metric("补贴其他",if(hide)"••" else cash(extra))}}}}
-  item{Card(shape=RoundedCornerShape(21.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){Column(Modifier.padding(12.dp)){Row(verticalAlignment=Alignment.CenterVertically){TextButton(onClick={onMonth(month.minusMonths(1))}){Text("‹",fontSize=24.sp,color=N)};Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月")),Modifier.weight(1f),textAlign=TextAlign.Center,color=INK,fontWeight=FontWeight.Bold);TextButton(onClick={onMonth(month.plusMonths(1))}){Text("›",fontSize=24.sp,color=N)}};Week();val offset=month.atDay(1).dayOfWeek.value%7;val count=((offset+month.lengthOfMonth()+6)/7)*7;repeat(count/7){w->Row(Modifier.fillMaxWidth()){repeat(7){c->val d=w*7+c-offset+1;Box(Modifier.weight(1f).height(48.dp).padding(2.dp),contentAlignment=Alignment.Center){if(d in 1..month.lengthOfMonth()){val dt=month.atDay(d);val e=by[dt.toString()];Column(Modifier.fillMaxSize().clip(RoundedCornerShape(9.dp)).background(if(dt==LocalDate.now())Color(0xFFFFF0D1) else if(e!=null)Color(0xFFEAF0FB) else Color.Transparent).clickable{onPick(dt,e)},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text("$d",color=INK,fontWeight=FontWeight.SemiBold,fontSize=13.sp);Box(Modifier.size(5.dp).clip(CircleShape).background(if(e==null)Color.Transparent else G))}}}}};Text("点击任意日期即可记工或补签",color=MUT,fontSize=11.sp)}}}
-  item{Text("本月记工记录",color=INK,fontSize=17.sp,fontWeight=FontWeight.Bold)}
-  items(items.sortedByDescending{it.date},key={it.date}){e->EntryCard(e,hide,{onPick(LocalDate.parse(e.date),e)},{onDelete(e)})}
-  if(items.isEmpty())item{Text("还没有记录，点日历任意一天就能补记。",color=MUT)}
- }
+@Composable
+private fun Home(
+    modifier: Modifier,
+    month: YearMonth,
+    onMonth: (YearMonth) -> Unit,
+    items: List<LogItem>,
+    total: Double,
+    days: Double,
+    ot: Double,
+    extra: Double,
+    hide: Boolean,
+    onPick: (LocalDate, LogItem?) -> Unit,
+    onDelete: (LogItem) -> Unit
+) {
+    val byDate = items.associateBy { it.date }
+    LazyColumn(
+        modifier = modifier.padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(top = 14.dp, bottom = 85.dp)
+    ) {
+        item {
+            Card(
+                shape = RoundedCornerShape(23.dp),
+                colors = CardDefaults.cardColors(containerColor = N)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                    Text("本月累计工资", color = Color(0xFFBAC8DF), fontSize = 13.sp)
+                    Text(if (hide) "¥ ••••••" else cash(total), color = GL, fontSize = 31.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Metric("出勤天数", if (hide) "••" else "%.1f天".format(days))
+                        Metric("加班时长", if (hide) "••" else "%.1f小时".format(ot))
+                        Metric("补贴其他", if (hide) "••" else cash(extra))
+                    }
+                }
+            }
+        }
+        item {
+            Card(
+                shape = RoundedCornerShape(21.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { onMonth(month.minusMonths(1)) }) { Text("‹", fontSize = 24.sp, color = N) }
+                        Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月")), Modifier.weight(1f), textAlign = TextAlign.Center, color = INK, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { onMonth(month.plusMonths(1)) }) { Text("›", fontSize = 24.sp, color = N) }
+                    }
+                    Week()
+                    val offset = month.atDay(1).dayOfWeek.value % 7
+                    val cellCount = ((offset + month.lengthOfMonth() + 6) / 7) * 7
+                    repeat(cellCount / 7) { week ->
+                        Row(Modifier.fillMaxWidth()) {
+                            repeat(7) { column ->
+                                val day = week * 7 + column - offset + 1
+                                Box(Modifier.weight(1f).height(48.dp).padding(2.dp), contentAlignment = Alignment.Center) {
+                                    if (day in 1..month.lengthOfMonth()) {
+                                        val date = month.atDay(day)
+                                        val entry = byDate[date.toString()]
+                                        Column(
+                                            Modifier.fillMaxSize()
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(
+                                                    if (date == LocalDate.now()) Color(0xFFFFF0D1)
+                                                    else if (entry != null) Color(0xFFEAF0FB)
+                                                    else Color.Transparent
+                                                )
+                                                .clickable { onPick(date, entry) },
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Text("$day", color = INK, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                            Box(
+                                                Modifier.size(5.dp).clip(CircleShape)
+                                                    .background(if (entry == null) Color.Transparent else G)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text("点击任意日期即可记工或补签", color = MUT, fontSize = 11.sp)
+                }
+            }
+        }
+        item { Text("本月记工记录", color = INK, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+        items(items.sortedByDescending { it.date }, key = { it.date }) { entry ->
+            EntryCard(
+                entry,
+                hide,
+                { onPick(LocalDate.parse(entry.date), entry) },
+                { onDelete(entry) }
+            )
+        }
+        if (items.isEmpty()) {
+            item { Text("还没有记录，点日历任意一天就能补记。", color = MUT) }
+        }
+    }
 }
 @Composable private fun CalendarPage(modifier:Modifier,month:YearMonth,onMonth:(YearMonth)->Unit,items:List<LogItem>,hide:Boolean,onPick:(LocalDate,LogItem?)->Unit){val by=items.associateBy{it.date};Column(modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){Text("出勤日历",color=INK,fontSize=22.sp,fontWeight=FontWeight.Bold);Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(21.dp)){Column(Modifier.padding(12.dp)){Row(verticalAlignment=Alignment.CenterVertically){TextButton(onClick={onMonth(month.minusMonths(1))}){Text("‹",color=N,fontSize=24.sp)};Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月")),Modifier.weight(1f),textAlign=TextAlign.Center,color=INK,fontWeight=FontWeight.Bold);TextButton(onClick={onMonth(month.plusMonths(1))}){Text("›",color=N,fontSize=24.sp)}};Week();val off=month.atDay(1).dayOfWeek.value%7;val count=((off+month.lengthOfMonth()+6)/7)*7;repeat(count/7){w->Row(Modifier.fillMaxWidth()){repeat(7){c->val d=w*7+c-off+1;Box(Modifier.weight(1f).height(51.dp).padding(2.dp),contentAlignment=Alignment.Center){if(d in 1..month.lengthOfMonth()){val dt=month.atDay(d);val e=by[dt.toString()];Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(e!=null)Color(0xFFEAF0FB)else Color.Transparent).clickable{onPick(dt,e)},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text("$d",color=INK);if(e!=null)Text(if(hide)"••" else "¥%.0f".format(e.pay),fontSize=9.sp,color=GREEN)}}}}}}}};Text("点选日期，直接新增或修改当天记录",color=MUT,fontSize=12.sp)}}
 @Composable private fun EntryCard(e:LogItem,hide:Boolean,onEdit:()->Unit,onDelete:()->Unit){Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(16.dp)){Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(e.date+" · "+e.project.ifBlank{e.attendance},color=INK,fontWeight=FontWeight.Bold);Text(e.attendance+(if(e.attendance=="选小时")" · "+e.workHours+"小时" else "")+" · 加班"+e.overtimeHours+"小时",color=MUT,fontSize=11.sp);if(e.note.isNotBlank())Text(e.note,color=MUT,fontSize=11.sp)};Column(horizontalAlignment=Alignment.End){Text(if(hide)"¥••••" else cash(e.pay),color=GREEN,fontWeight=FontWeight.Bold);Row{IconButton(onClick=onEdit){Icon(Icons.Default.Edit,"编辑",tint=MUT)};IconButton(onClick=onDelete){Icon(Icons.Default.Delete,"删除",tint=MUT)}}}}}}
