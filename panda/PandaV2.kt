@@ -127,6 +127,7 @@ private fun Home(
 ) {
     val byDate = items.groupBy { it.date }
     var selectedDateDialog by remember { mutableStateOf<LocalDate?>(null) }
+    var deleteCandidate by remember { mutableStateOf<LogItem?>(null) }
     LazyColumn(
         modifier = modifier.padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -214,7 +215,7 @@ private fun Home(
                 entry,
                 hide,
                 { onPick(LocalDate.parse(entry.date), entry) },
-                { onDelete(entry) }
+                { deleteCandidate = entry }
             )
         }
         if (items.isEmpty()) {
@@ -252,6 +253,22 @@ private fun Home(
             },
             dismissButton = {
                 TextButton(onClick = { selectedDateDialog = null }) { Text("关闭") }
+            }
+        )
+    }
+    deleteCandidate?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { deleteCandidate = null },
+            title = { Text("确认删除这条记工？") },
+            text = { Text(entry.date + " · " + entry.project.ifBlank { entry.attendance } + "。删除后无法直接恢复，建议先确认已备份。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDelete(entry)
+                    deleteCandidate = null
+                }) { Text("确认删除", color = Color.Red) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteCandidate = null }) { Text("取消") }
             }
         )
     }
