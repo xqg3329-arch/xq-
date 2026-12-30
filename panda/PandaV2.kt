@@ -181,10 +181,10 @@ private fun Home(
                                                     else Color.Transparent
                                                 )
                                                 .clickable {
-                                                    when (dayEntries.size) {
-                                                        0 -> onPick(date, null)
-                                                        1 -> onPick(date, dayEntries.first())
-                                                        else -> selectedDateDialog = date
+                                                    if (dayEntries.isEmpty()) {
+                                                        onPick(date, null)
+                                                    } else {
+                                                        selectedDateDialog = date
                                                     }
                                                 },
                                             horizontalAlignment = Alignment.CenterHorizontally,
