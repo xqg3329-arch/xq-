@@ -8,6 +8,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -106,7 +109,7 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
  }
 }
 @Composable private fun nav()=NavigationBarItemDefaults.colors(selectedIconColor=G,selectedTextColor=G,unselectedIconColor=Color(0xFF9EACC4),unselectedTextColor=Color(0xFF9EACC4),indicatorColor=B)
-@Composable private fun Splash(onEnter:()->Unit){LaunchedEffect(Unit){delay(3000);onEnter()};Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEAF5FF),Color(0xFFCBE5FF),Color(0xFFF7FBFF)))).padding(horizontal=22.dp),horizontalAlignment=Alignment.CenterHorizontally){Spacer(Modifier.height(18.dp));Text("熊猫记工",color=INK,fontSize=32.sp,fontWeight=FontWeight.Black);Text("记工更轻松  ·  工资更清晰",color=N,fontSize=16.sp,fontWeight=FontWeight.SemiBold);PandaArt(Modifier.fillMaxWidth().weight(1f).padding(vertical=16.dp).clip(RoundedCornerShape(26.dp)));Text("让每一份辛苦，都有清晰记录",color=MUT,fontSize=13.sp);Spacer(Modifier.height(18.dp));Button(onClick=onEnter,modifier=Modifier.fillMaxWidth().height(56.dp),shape=RoundedCornerShape(30.dp),colors=ButtonDefaults.buttonColors(containerColor=N,contentColor=Color.White)){Text("进入熊猫记工  ›",fontSize=18.sp,fontWeight=FontWeight.Bold)};Spacer(Modifier.height(25.dp))}}
+@Composable private fun Splash(onEnter:()->Unit){LaunchedEffect(Unit){delay(3000);onEnter()};Image(painter=painterResource(id=R.drawable.panda_splash),contentDescription=null,modifier=Modifier.fillMaxSize(),contentScale=ContentScale.FillBounds)}
 @Composable private fun PandaArt(modifier:Modifier){Canvas(modifier){val w=size.width;val h=size.height;drawRect(Brush.verticalGradient(listOf(Color(0xFF2A5C91),Color(0xFF102747))));for(i in 0..5){val x=w*(.02f+i*.18f);val bh=h*(.17f+(i%3)*.05f);drawRect(Color(0xFF284A70),Offset(x,h*.66f-bh),Size(w*.12f,bh))};val y=h*.27f;drawLine(G,Offset(w*.4f,y),Offset(w*.96f,y),5f);drawLine(G,Offset(w*.54f,y),Offset(w*.54f,h*.68f),5f);drawLine(G,Offset(w*.54f,y),Offset(w*.46f,y+h*.12f),3f);drawLine(G,Offset(w*.54f,y),Offset(w*.66f,y+h*.12f),3f);drawRoundRect(Color(0xFF123B72),Offset(w*.14f,h*.68f),Size(w*.72f,h*.36f));drawCircle(Color(0xFF101827),w*.11f,Offset(w*.31f,h*.44f));drawCircle(Color(0xFF101827),w*.11f,Offset(w*.69f,h*.44f));drawOval(Color(0xFFF5F3EE),Offset(w*.22f,h*.35f),Size(w*.56f,h*.42f));drawOval(Color(0xFF111827),Offset(w*.30f,h*.47f),Size(w*.17f,h*.16f));drawOval(Color(0xFF111827),Offset(w*.53f,h*.47f),Size(w*.17f,h*.16f));drawCircle(Color.White,w*.025f,Offset(w*.4f,h*.54f));drawCircle(Color.White,w*.025f,Offset(w*.6f,h*.54f));drawOval(Color(0xFF111827),Offset(w*.46f,h*.60f),Size(w*.08f,h*.05f));drawArc(G,180f,180f,false,Offset(w*.23f,h*.27f),Size(w*.54f,h*.28f),style=Stroke(w*.065f));drawRoundRect(G,Offset(w*.20f,h*.39f),Size(w*.60f,h*.045f));val p=Path().apply{moveTo(0f,h*.93f);cubicTo(w*.28f,h*.84f,w*.7f,h*.99f,w,h*.88f)};drawPath(p,G,style=Stroke(5f))}}
 @Composable private fun Metric(label:String,value:String){Column{Text(value,color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold);Text(label,color=Color(0xFFB6C3D9),fontSize=10.sp)}}
 @Composable private fun Week(){Row(Modifier.fillMaxWidth()){listOf("日","一","二","三","四","五","六").forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,color=MUT,fontSize=11.sp)}}}
