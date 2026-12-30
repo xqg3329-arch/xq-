@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -330,24 +331,49 @@ private fun CalendarPage(
     }
 }
 @Composable private fun EntryCard(e:LogItem,hide:Boolean,onEdit:()->Unit,onDelete:()->Unit){Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(16.dp)){Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(e.date+" · "+e.project.ifBlank{e.attendance},color=INK,fontWeight=FontWeight.Bold);Text(e.attendance+(if(e.attendance=="选小时")" · "+e.workHours+"小时" else "")+" · 加班"+e.overtimeHours+"小时",color=MUT,fontSize=11.sp);if(e.allowanceDetails.isNotBlank())Text("补贴："+e.allowanceDetails,color=MUT,fontSize=11.sp);if(e.note.isNotBlank())Text(e.note,color=MUT,fontSize=11.sp)};Column(horizontalAlignment=Alignment.End){Text(if(hide)"¥••••" else cash(e.pay),color=GREEN,fontWeight=FontWeight.Bold);Row{IconButton(onClick=onEdit){Icon(Icons.Default.Edit,"编辑",tint=MUT)};IconButton(onClick=onDelete){Icon(Icons.Default.Delete,"删除",tint=MUT)}}}}}}
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun Stats(modifier:Modifier,month:YearMonth,onMonth:(YearMonth)->Unit,items:List<LogItem>,hide:Boolean){
- var scope by remember{mutableStateOf("本月")}
- var selected by remember(month,scope){mutableStateOf("全部项目")}
- val scopedItems=if(scope=="本年")items.filter{runCatching{LocalDate.parse(it.date).year==month.year}.getOrDefault(false)}else items.filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}
- val projectNames=listOf("全部项目")+scopedItems.map{it.project}.filter{it.isNotBlank()}.distinct().sorted()
- val filtered=if(selected=="全部项目")scopedItems else scopedItems.filter{it.project==selected}
- val base=filtered.sumOf{it.base};val overtime=filtered.sumOf{it.otPay};val extra=filtered.sumOf{it.allowance};val total=filtered.sumOf{it.pay};val days=filtered.sumOf{it.days};val ot=filtered.sumOf{it.overtimeHours}
- LazyColumn(modifier.padding(horizontal=15.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=14.dp,bottom=90.dp)){
-  item{Text("工资统计",color=INK,fontSize=22.sp,fontWeight=FontWeight.Bold)}
-  item{Choice(listOf("本月","本年"),scope){scope=it}}
-  item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){Row(Modifier.fillMaxWidth().padding(10.dp),verticalAlignment=Alignment.CenterVertically){TextButton(onClick={onMonth(if(scope=="本年")month.minusYears(1)else month.minusMonths(1))}){Text("‹",fontSize=23.sp,color=N)};Text(if(scope=="本年")month.year.toString()+"年" else month.format(DateTimeFormatter.ofPattern("yyyy年M月")),Modifier.weight(1f),textAlign=TextAlign.Center,color=INK,fontWeight=FontWeight.Bold);TextButton(onClick={onMonth(if(scope=="本年")month.plusYears(1)else month.plusMonths(1))}){Text("›",fontSize=23.sp,color=N)}}}}
-  item{LazyRow(horizontalArrangement=Arrangement.spacedBy(7.dp)){items(projectNames){name->val active=name==selected;Box(Modifier.clip(RoundedCornerShape(18.dp)).background(if(active)N else Color.White).clickable{selected=name}.padding(horizontal=14.dp,vertical=9.dp)){Text(name,color=if(active)Color.White else INK,fontSize=12.sp,fontWeight=FontWeight.SemiBold)}}}}
-  item{Card(colors=CardDefaults.cardColors(containerColor=N),shape=RoundedCornerShape(22.dp)){Column(Modifier.fillMaxWidth().padding(19.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){Text(if(selected=="全部项目")if(scope=="本年")"本年累计应得"else"本月累计应得" else "$selected · "+if(scope=="本年")"本年应得"else"本月应得",color=Color(0xFFB9C7DF));Text(if(hide)"¥••••••"else cash(total),color=GL,fontSize=30.sp,fontWeight=FontWeight.ExtraBold);Text("日均 "+if(hide)"¥••••"else cash(if(days>0)total/days else 0.0),color=Color(0xFFD9E8FF),fontSize=12.sp)}}}
-  item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){StatLine("出勤天数","%.1f 天".format(days));StatLine("加班时长","%.1f 小时".format(ot));Divider(color=BG);StatLine("基本工资",if(hide)"¥••••"else cash(base));StatLine("加班工资",if(hide)"¥••••"else cash(overtime));StatLine("补贴及其他",if(hide)"¥••••"else cash(extra));StatLine("应得合计",if(hide)"¥••••"else cash(total))}}}
-  item{Text("每日记工明细",color=INK,fontWeight=FontWeight.Bold,fontSize=16.sp)}
-  if(filtered.isEmpty())item{Text(if(scope=="本年")"这一年还没有记工记录。"else"这个月份还没有记工记录。",color=MUT,fontSize=12.sp)}
-  items(filtered.sortedByDescending{it.date},key={it.id}){e->Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(14.dp)){Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(e.date+" · "+e.project.ifBlank{e.attendance},color=INK,fontWeight=FontWeight.SemiBold);Text(e.attendance+" · 加班 "+e.overtimeHours+" 小时",color=MUT,fontSize=11.sp)};Text(if(hide)"¥••••"else cash(e.pay),color=GREEN,fontWeight=FontWeight.Bold)}}}
- }
+  var scope by remember{mutableStateOf("本月")}
+  var selected by remember(month,scope){mutableStateOf("全部项目")}
+  var rangeStart by remember{mutableStateOf(LocalDate.now().withDayOfMonth(1))}
+  var rangeEnd by remember{mutableStateOf(LocalDate.now())}
+  var dateTarget by remember{mutableStateOf("start")}
+  var showDatePicker by remember{mutableStateOf(false)}
+  val pickerState= rememberDatePickerState(initialSelectedDateMillis=rangeStart.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+  val validRange=!rangeStart.isAfter(rangeEnd)
+  val scopedItems=when(scope){
+   "本年"->items.filter{runCatching{LocalDate.parse(it.date).year==month.year}.getOrDefault(false)}
+   "自定义"->if(validRange)items.filter{runCatching{val d=LocalDate.parse(it.date);!d.isBefore(rangeStart)&&!d.isAfter(rangeEnd)}.getOrDefault(false)}else emptyList()
+   else->items.filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}
+  }
+  val projectNames=listOf("全部项目")+scopedItems.map{it.project}.filter{it.isNotBlank()}.distinct().sorted()
+  val filtered=if(selected=="全部项目")scopedItems else scopedItems.filter{it.project==selected}
+  val base=filtered.sumOf{it.base};val overtime=filtered.sumOf{it.otPay};val extra=filtered.sumOf{it.allowance};val total=filtered.sumOf{it.pay};val days=filtered.sumOf{it.days};val ot=filtered.sumOf{it.overtimeHours}
+  val periodLabel=when(scope){"本年"->month.year.toString()+"年";"自定义"->rangeStart.format(DateTimeFormatter.ofPattern("yyyy年M月d日"))+" 至 "+rangeEnd.format(DateTimeFormatter.ofPattern("yyyy年M月d日"));else->month.format(DateTimeFormatter.ofPattern("yyyy年M月"))}
+  LazyColumn(modifier.padding(horizontal=15.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=14.dp,bottom=90.dp)){
+   item{Text("工资统计",color=INK,fontSize=22.sp,fontWeight=FontWeight.Bold)}
+   item{Choice(listOf("本月","本年","自定义"),scope){scope=it;selected="全部项目"}}
+   if(scope=="自定义"){
+    item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(16.dp)){Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+     Text("选择统计日期范围",color=INK,fontWeight=FontWeight.Bold)
+     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+      OutlinedButton(onClick={dateTarget="start";pickerState.selectedDateMillis=rangeStart.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();showDatePicker=true},modifier=Modifier.weight(1f)){Text("开始："+rangeStart.format(DateTimeFormatter.ofPattern("M月d日")))}
+      OutlinedButton(onClick={dateTarget="end";pickerState.selectedDateMillis=rangeEnd.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();showDatePicker=true},modifier=Modifier.weight(1f)){Text("结束："+rangeEnd.format(DateTimeFormatter.ofPattern("M月d日")))}
+     }
+     if(!validRange)Text("结束日期不能早于开始日期，请重新选择。",color=Color.Red,fontSize=12.sp)
+     else Text("统计区间："+periodLabel,color=MUT,fontSize=11.sp)
+    }}}
+   }else{
+    item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){Row(Modifier.fillMaxWidth().padding(10.dp),verticalAlignment=Alignment.CenterVertically){TextButton(onClick={onMonth(if(scope=="本年")month.minusYears(1)else month.minusMonths(1))}){Text("‹",fontSize=23.sp,color=N)};Text(periodLabel,Modifier.weight(1f),textAlign=TextAlign.Center,color=INK,fontWeight=FontWeight.Bold);TextButton(onClick={onMonth(if(scope=="本年")month.plusYears(1)else month.plusMonths(1))}){Text("›",fontSize=23.sp,color=N)}}}}
+   }
+   item{LazyRow(horizontalArrangement=Arrangement.spacedBy(7.dp)){items(projectNames){name->val active=name==selected;Box(Modifier.clip(RoundedCornerShape(18.dp)).background(if(active)N else Color.White).clickable{selected=name}.padding(horizontal=14.dp,vertical=9.dp)){Text(name,color=if(active)Color.White else INK,fontSize=12.sp,fontWeight=FontWeight.SemiBold)}}}}
+   item{Card(colors=CardDefaults.cardColors(containerColor=N),shape=RoundedCornerShape(22.dp)){Column(Modifier.fillMaxWidth().padding(19.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){Text((if(selected=="全部项目")"" else "$selected · ")+when(scope){"本年"->"本年累计应得";"自定义"->"所选区间应得";else->"本月累计应得"},color=Color(0xFFB9C7DF));Text(if(hide)"¥••••••"else cash(total),color=GL,fontSize=30.sp,fontWeight=FontWeight.ExtraBold);Text("日均 "+if(hide)"¥••••"else cash(if(days>0)total/days else 0.0),color=Color(0xFFD9E8FF),fontSize=12.sp)}}}
+   item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){StatLine("出勤天数","%.1f 天".format(days));StatLine("加班时长","%.1f 小时".format(ot));Divider(color=BG);StatLine("基本工资",if(hide)"¥••••"else cash(base));StatLine("加班工资",if(hide)"¥••••"else cash(overtime));StatLine("补贴及其他",if(hide)"¥••••"else cash(extra));StatLine("应得合计",if(hide)"¥••••"else cash(total))}}}
+   item{Text("每日记工明细",color=INK,fontWeight=FontWeight.Bold,fontSize=16.sp)}
+   if(filtered.isEmpty())item{Text(if(scope=="自定义")if(validRange)"所选日期范围内还没有记工记录。"else"请先调整日期范围。"else if(scope=="本年")"这一年还没有记工记录。"else"这个月份还没有记工记录。",color=MUT,fontSize=12.sp)}
+   items(filtered.sortedByDescending{it.date},key={it.id}){e->Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(14.dp)){Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(e.date+" · "+e.project.ifBlank{e.attendance},color=INK,fontWeight=FontWeight.SemiBold);Text(e.attendance+" · 加班 "+e.overtimeHours+" 小时",color=MUT,fontSize=11.sp)};Text(if(hide)"¥••••"else cash(e.pay),color=GREEN,fontWeight=FontWeight.Bold)}}}
+  }
+  if(showDatePicker)DatePickerDialog(onDismissRequest={showDatePicker=false},confirmButton={TextButton(onClick={pickerState.selectedDateMillis?.let{val chosen=java.time.Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate();if(dateTarget=="start")rangeStart=chosen else rangeEnd=chosen};showDatePicker=false}){Text("确定")}},dismissButton={TextButton(onClick={showDatePicker=false}){Text("取消")}}){DatePicker(state=pickerState)}
 }
 @Composable private fun StatLine(a:String,b:String){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(a,color=MUT);Text(b,color=INK,fontWeight=FontWeight.Bold)}}
 @Composable private fun Settings(modifier:Modifier,context:Context,logs:List<LogItem>,rate:String,standard:String,mode:String,value:String,hide:Boolean,onRate:(String)->Unit,onStandard:(String)->Unit,onMode:(String)->Unit,onValue:(String)->Unit,toggle:()->Unit,onRestore:(List<LogItem>)->Unit){
