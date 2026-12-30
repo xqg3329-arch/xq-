@@ -100,7 +100,7 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
     bottomBar={NavigationBar(containerColor=Color.White){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.BarChart,null)},label={Text("统计")},colors=nav());NavigationBarItem(tab==2,{tab=2},{Icon(Icons.Default.Person,null)},label={Text("我的")},colors=nav())}},
     floatingActionButton={if(tab!=2 && tab!=3)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Icon(Icons.Default.Add,"新增记工")}}){pad->
      when(tab){
-      0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,total,days,ot,extra,hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide},{tab=3})
+      0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,total,days,ot,extra,hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide},{tab=3},{tab=1})
       1->Stats(Modifier.fillMaxSize().padding(pad),month,{month=it},logs.toList(),hide)
       3->PayrollScreen(Modifier.fillMaxSize().padding(pad),context,logs.toList(),hide)
       else->Settings(Modifier.fillMaxSize().padding(pad),context,logs.toList(),rate,standard,otMode,otValue,hide,{rate=it;pref(context).edit().putString("dayRate",it).apply()},{standard=it;pref(context).edit().putString("standardHours",it).apply()},{otMode=it;pref(context).edit().putString("overtimeMode",it).apply()},{otValue=it;pref(context).edit().putString("overtimeValue",it).apply()},{hide=!hide}){restored->logs.clear();logs.addAll(restored);rate=pref(context).getString("dayRate","300")?:"300";standard=pref(context).getString("standardHours","9")?:"9";otMode=pref(context).getString("overtimeMode","固定单价")?:"固定单价";otValue=pref(context).getString("overtimeValue","40")?:"40"}
@@ -119,7 +119,7 @@ private fun Home(
  modifier:Modifier, month:YearMonth, onMonth:(YearMonth)->Unit, items:List<LogItem>,
  total:Double, days:Double, ot:Double, extra:Double, hide:Boolean,
  onPick:(LocalDate,LogItem?)->Unit, onDelete:(LogItem)->Unit, onToggleHide:()->Unit,
- onPayroll:()->Unit
+ onPayroll:()->Unit, onStats:()->Unit
 ){
  val byDate=items.groupBy{it.date}
  val today=LocalDate.now()
@@ -142,11 +142,11 @@ private fun Home(
     QuickAction("＋","快速记工"){onPick(today,null)}
     QuickAction("↶","补记昨天"){onPick(today.minusDays(1),null)}
     QuickAction("¥","工资结算",onPayroll)
-    QuickAction("▥","查看统计"){ }
+    QuickAction("▥","查看统计",onStats)
    }
   }}}
   item{Card(shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-   Row(verticalAlignment=Alignment.CenterVertically){Text("本月未结工资",Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold);TextButton(onClick=onPayroll){Text("查看全部 ›",color=N)}}
+   Row(verticalAlignment=Alignment.CenterVertically){Text("本月工资汇总",Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold);TextButton(onClick=onPayroll){Text("查看全部 ›",color=N)}}
    val unpaid=items.sumOf{it.pay}
    Text(if(hide)"¥ ••••••"else cash(unpaid),color=N,fontSize=25.sp,fontWeight=FontWeight.ExtraBold)
    Text("按当前记工记录汇总，登记收款后可查看结算流水",color=MUT,fontSize=11.sp)
