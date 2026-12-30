@@ -108,7 +108,7 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
     bottomBar={NavigationBar(containerColor=Color.White){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==5,{tab=5},{Icon(Icons.Default.List,null)},label={Text("记工")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.BarChart,null)},label={Text("统计")},colors=nav());NavigationBarItem(tab==3,{tab=3},{Icon(Icons.Default.Payments,null)},label={Text("工资")},colors=nav());NavigationBarItem(tab==2,{tab=2},{Icon(Icons.Default.Person,null)},label={Text("我的")},colors=nav())}},
     floatingActionButton={if(tab!=2 && tab!=3)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Icon(Icons.Default.Add,"新增记工")}}){pad->
      when(tab){
-      0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,logs.toList(),total,days,ot,extra,list.sumOf{it.pay}-loadPayments(context).filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}.sumOf{it.amount},hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide},{tab=3},{tab=1},{tab=5})
+      0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,logs.toList(),total,days,ot,extra,list.sumOf{it.pay}-loadPayments(context).filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}.sumOf{it.amount},hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide},{tab=3},{tab=1},{tab=5},{tab=2})
       5->RecordsScreen(Modifier.fillMaxSize().padding(pad),month,{month=it},logs.toList(),hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)})
       1->Stats(Modifier.fillMaxSize().padding(pad),month,{month=it},logs.toList(),hide)
       3->PayrollScreen(Modifier.fillMaxSize().padding(pad),context,logs.toList(),hide)
@@ -205,7 +205,7 @@ private fun Home(
  modifier:Modifier, month:YearMonth, onMonth:(YearMonth)->Unit, items:List<LogItem>, allItems:List<LogItem>,
  total:Double, days:Double, ot:Double, extra:Double, pending:Double, hide:Boolean,
  onPick:(LocalDate,LogItem?)->Unit, onDelete:(LogItem)->Unit, onToggleHide:()->Unit,
- onPayroll:()->Unit, onStats:()->Unit, onRecords:()->Unit
+ onPayroll:()->Unit, onStats:()->Unit, onRecords:()->Unit, onSettings:()->Unit
 ){
  val today=LocalDate.now()
  val lastTotal=allItems.filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month.minusMonths(1)}.getOrDefault(false)}.sumOf{it.pay}
@@ -213,26 +213,27 @@ private fun Home(
  LazyColumn(modifier.padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=12.dp,bottom=96.dp)){
   item{
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
-     Text("早上好，今天也辛苦了",color=MUT,fontSize=12.sp)
-     Text("熊猫记工",color=INK,fontSize=23.sp,fontWeight=FontWeight.ExtraBold)
-     Text("把每天的出勤和收入记清楚",color=MUT,fontSize=11.sp)
+    Image(painterResource(id=R.drawable.panda_icon),contentDescription="熊猫记工",modifier=Modifier.size(48.dp).clip(CircleShape))
+    Column(Modifier.weight(1f).padding(start=10.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
+     Text("熊猫记工",color=INK,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)
+     Text("记工记账 · 轻松管理",color=MUT,fontSize=11.sp)
     }
-    Box(Modifier.size(48.dp).clip(CircleShape).background(B),contentAlignment=Alignment.Center){Text("🐼",fontSize=28.sp)}
+    IconButton(onClick=onSettings){Icon(Icons.Default.Settings,"设置",tint=INK)}
    }
   }
-  item{HomeCalendar(month,items,hide,onMonth,onPick)}
   item{
-   Card(elevation=CardDefaults.cardElevation(defaultElevation=2.dp),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=N)){
-    Column(Modifier.fillMaxWidth().padding(17.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+   Card(elevation=CardDefaults.cardElevation(defaultElevation=3.dp),shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=N)){
+    Column(Modifier.fillMaxWidth().padding(17.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){
      Row(verticalAlignment=Alignment.CenterVertically){
       Column(Modifier.weight(1f)){
-       Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月"))+"收入概览",color=Color(0xFFD8E9FF),fontSize=12.sp)
+       Text("本月总收入（元）",color=Color(0xFFD8E9FF),fontSize=12.sp)
        Text(if(hide)"¥ ••••••"else cash(total),color=Color.White,fontSize=30.sp,fontWeight=FontWeight.ExtraBold)
       }
-      IconButton(onClick=onToggleHide){Icon(if(hide)Icons.Default.VisibilityOff else Icons.Default.Visibility,null,tint=Color.White)}
+      Column(horizontalAlignment=Alignment.End){
+       IconButton(onClick=onToggleHide){Icon(if(hide)Icons.Default.VisibilityOff else Icons.Default.Visibility,null,tint=Color.White)}
+       Text(if(lastTotal>0)(if(growth>=0)"↑ +"else"↓ ")+String.format(Locale.CHINA,"%.1f%%",kotlin.math.abs(growth)) else "持续记录",color=Color(0xFFD8E9FF),fontSize=10.sp)
+      }
      }
-     Text(if(lastTotal>0)"较上月 "+(if(growth>=0)"↑ "else"↓ ")+String.format(Locale.CHINA,"%.1f%%",kotlin.math.abs(growth)) else "持续记录每一天的努力",color=Color(0xFFD8E9FF),fontSize=11.sp)
      Divider(color=Color(0x5588BFFF))
      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
       Metric("出勤天数","%.1f天".format(days))
@@ -244,25 +245,26 @@ private fun Home(
   }
   item{
    Card(elevation=CardDefaults.cardElevation(defaultElevation=2.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){
-    Row(Modifier.fillMaxWidth().clickable(onClick=onPayroll).padding(15.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("本月工资结算",color=INK,fontWeight=FontWeight.Bold,fontSize=15.sp);Text("已记录收入 · 点击查看收款与未结明细",color=MUT,fontSize=11.sp)};Column(horizontalAlignment=Alignment.End){Text(if(hide)"¥••••••"else cash(pending.coerceAtLeast(0.0)),color=N,fontSize=19.sp,fontWeight=FontWeight.ExtraBold);Text("查看结算  ›",color=MUT,fontSize=10.sp)}}
-   }
-  }
-  item{
-   Card(elevation=CardDefaults.cardElevation(defaultElevation=2.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){
     Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
      Row(verticalAlignment=Alignment.CenterVertically){
-      Text("常用功能",Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold,fontSize=16.sp)
-      Text("快捷操作",color=MUT,fontSize=11.sp)
+      Text("快捷操作",Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold,fontSize=16.sp)
+      Text("常用功能",color=MUT,fontSize=11.sp)
      }
      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
       QuickAction("＋","快速记工"){onPick(today,null)}
-      QuickAction("▤","记工明细",onRecords)
+      QuickAction("↶","补记昨天"){onPick(today.minusDays(1),null)}
       QuickAction("¥","工资结算",onPayroll)
-      QuickAction("▥","统计报表",onStats)
+      QuickAction("▥","查看统计",onStats)
      }
     }
    }
   }
+  item{
+   Card(elevation=CardDefaults.cardElevation(defaultElevation=2.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){
+    Row(Modifier.fillMaxWidth().clickable(onClick=onPayroll).padding(15.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("本月未结工资",color=INK,fontWeight=FontWeight.Bold,fontSize=15.sp);Text("按项目查看收款与未结明细",color=MUT,fontSize=11.sp)};Column(horizontalAlignment=Alignment.End){Text(if(hide)"¥••••••"else cash(pending.coerceAtLeast(0.0)),color=Color(0xFFE14B4B),fontSize=19.sp,fontWeight=FontWeight.ExtraBold);Text("查看结算  ›",color=MUT,fontSize=10.sp)}}
+   }
+  }
+  item{HomeCalendar(month,items,hide,onMonth,onPick)}
   item{
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
     Text("最近记工",Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold,fontSize=16.sp)
@@ -323,7 +325,13 @@ private fun RecordsScreen(
   }else items(records,key={it.id}){e->EntryCard(e,hide,{onPick(LocalDate.parse(e.date),e)},{onDelete(e)})}
  }
 }
-@Composable private fun QuickAction(symbol:String,label:String,onClick:()->Unit){Column(Modifier.width(68.dp).clip(RoundedCornerShape(13.dp)).clickable(onClick=onClick).padding(vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp)){Box(Modifier.size(44.dp).clip(CircleShape).background(B),contentAlignment=Alignment.Center){Text(symbol,color=N,fontSize=22.sp,fontWeight=FontWeight.Bold)};Text(label,color=INK,fontSize=10.sp,fontWeight=FontWeight.Medium)}}
+@Composable private fun QuickAction(symbol:String,label:String,onClick:()->Unit){
+ val tint=when(label){"补记昨天"->Color(0xFF21A67A);"工资结算"->Color(0xFFFF9B38);"查看统计"->Color(0xFF8A6BE8);else->N}
+ Column(Modifier.width(68.dp).clip(RoundedCornerShape(13.dp)).clickable(onClick=onClick).padding(vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp)){
+  Box(Modifier.size(44.dp).clip(CircleShape).background(tint.copy(alpha=.13f)),contentAlignment=Alignment.Center){Text(symbol,color=tint,fontSize=22.sp,fontWeight=FontWeight.Bold)}
+  Text(label,color=INK,fontSize=10.sp,fontWeight=FontWeight.Medium)
+ }
+}
 @Composable private fun PayrollScreen(modifier:Modifier,context:Context,logs:List<LogItem>,hide:Boolean){
  val payments=remember{mutableStateListOf<WagePayment>().also{it.addAll(loadPayments(context))}}
  var settled by remember{mutableStateOf(false)}
@@ -418,7 +426,27 @@ private fun CalendarPage(
         Text("点选日期，直接新增或修改当天记录", color = MUT, fontSize = 12.sp)
     }
 }
-@Composable private fun EntryCard(e:LogItem,hide:Boolean,onEdit:()->Unit,onDelete:()->Unit){Card(colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(defaultElevation=2.dp),shape=RoundedCornerShape(16.dp)){Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(e.date+" · "+e.project.ifBlank{e.attendance},color=INK,fontWeight=FontWeight.Bold);Text(e.attendance+(if(e.attendance=="选小时")" · "+e.workHours+"小时" else "")+" · 加班"+e.overtimeHours+"小时",color=MUT,fontSize=11.sp);if(e.allowanceDetails.isNotBlank())Text("补贴："+e.allowanceDetails,color=MUT,fontSize=11.sp);if(e.note.isNotBlank())Text(e.note,color=MUT,fontSize=11.sp)};Column(horizontalAlignment=Alignment.End){Text(if(hide)"¥••••" else cash(e.pay),color=GREEN,fontWeight=FontWeight.Bold);Row{IconButton(onClick=onEdit){Icon(Icons.Default.Edit,"编辑",tint=MUT)};IconButton(onClick=onDelete){Icon(Icons.Default.Delete,"删除",tint=MUT)}}}}}}
+@Composable private fun EntryCard(e:LogItem,hide:Boolean,onEdit:()->Unit,onDelete:()->Unit){
+ val day=runCatching{LocalDate.parse(e.date)}.getOrNull()
+ Card(colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(defaultElevation=2.dp),shape=RoundedCornerShape(16.dp)){
+  Row(Modifier.fillMaxWidth().padding(11.dp),verticalAlignment=Alignment.CenterVertically){
+   Column(Modifier.width(48.dp).clip(RoundedCornerShape(11.dp)).background(B).padding(vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
+    Text(day?.dayOfMonth?.toString()?:e.date.takeLast(2),color=N,fontSize=18.sp,fontWeight=FontWeight.ExtraBold)
+    Text(day?.dayOfWeek?.getDisplayName(java.time.format.TextStyle.SHORT,Locale.CHINA)?: "",color=N,fontSize=10.sp)
+   }
+   Column(Modifier.weight(1f).padding(horizontal=10.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
+    Text(e.project.ifBlank{e.attendance},color=INK,fontWeight=FontWeight.Bold,fontSize=13.sp)
+    Text(e.attendance+(if(e.attendance=="选小时")" · "+e.workHours+"小时" else "")+"  加班 "+e.overtimeHours+"小时",color=MUT,fontSize=10.sp)
+    if(e.allowanceDetails.isNotBlank())Text("补贴："+e.allowanceDetails,color=MUT,fontSize=10.sp)
+    if(e.note.isNotBlank())Text(e.note,color=MUT,fontSize=10.sp,maxLines=1)
+   }
+   Column(horizontalAlignment=Alignment.End){
+    Text(if(hide)"¥••••" else "+"+cash(e.pay),color=N,fontWeight=FontWeight.ExtraBold,fontSize=14.sp)
+    Row{IconButton(onClick=onEdit){Icon(Icons.Default.Edit,"编辑",tint=MUT)};IconButton(onClick=onDelete){Icon(Icons.Default.Delete,"删除",tint=MUT)}}
+   }
+  }
+ }
+}
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun Stats(modifier:Modifier,month:YearMonth,onMonth:(YearMonth)->Unit,items:List<LogItem>,hide:Boolean){
   var scope by remember{mutableStateOf("本月")}
