@@ -155,7 +155,7 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
  drawOval(Brush.linearGradient(listOf(Color.White,Color(0xFFE7F2FF)),Offset(w*.35f,h*.18f),Offset(w*.7f,h*.75f)),Offset(w*.20f,h*.20f),Size(w*.60f,h*.57f))
  drawOval(Color(0xFF17243B),Offset(w*.28f,h*.37f),Size(w*.17f,h*.19f));drawOval(Color(0xFF17243B),Offset(w*.55f,h*.37f),Size(w*.17f,h*.19f))
  drawCircle(Color.White,w*.025f,Offset(w*.39f,h*.44f));drawCircle(Color.White,w*.025f,Offset(w*.62f,h*.44f))
- drawCircle(Color(0xFFFFB8B8).copy(alpha=.42f),w*.035f,Offset(w*.29f,h*.55f));drawCircle(Color(0xFFFFB8B8).copy(alpha=.42f),w*.71f,h*.55f)
+ drawCircle(Color(0xFFFFB8B8).copy(alpha=.42f),w*.035f,Offset(w*.29f,h*.55f));drawCircle(Color(0xFFFFB8B8).copy(alpha=.42f),w*.035f,Offset(w*.71f,h*.55f))
  drawOval(Color(0xFF17243B),Offset(w*.45f,h*.53f),Size(w*.10f,h*.065f))
  drawArc(Color(0xFF17243B),15f,150f,false,Offset(w*.42f,h*.55f),Size(w*.16f,h*.12f),style=Stroke(w*.012f))
  drawRoundRect(Brush.linearGradient(listOf(Color(0xFFFFE27A),Color(0xFFFFB91F)),Offset(w*.25f,h*.12f),Offset(w*.75f,h*.28f)),Offset(w*.18f,h*.16f),Size(w*.64f,h*.105f),androidx.compose.ui.geometry.CornerRadius(w*.04f))
