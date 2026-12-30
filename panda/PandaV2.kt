@@ -48,7 +48,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -120,9 +120,9 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
 }
 @Composable private fun nav()=NavigationBarItemDefaults.colors(selectedIconColor=G,selectedTextColor=G,unselectedIconColor=Color(0xFF9EACC4),unselectedTextColor=Color(0xFF9EACC4),indicatorColor=B)
 @Composable private fun Splash(onEnter:()->Unit){
- val intro by animateFloatAsState(1f,animationSpec=tween(850,easing=FastOutSlowInEasing),label="splashIntro")
+ val intro=remember{Animatable(0f)}
  val pulse=rememberInfiniteTransition(label="pandaPulse").animateFloat(initialValue=.985f,targetValue=1.025f,animationSpec=infiniteRepeatable(tween(1450,easing=FastOutSlowInEasing),RepeatMode.Reverse),label="pandaBreath").value
- LaunchedEffect(Unit){delay(3000);onEnter()}
+ LaunchedEffect(Unit){intro.animateTo(1f,animationSpec=tween(850,easing=FastOutSlowInEasing));delay(2150);onEnter()}
  BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEAF5FF),Color(0xFFB9DCFF),Color(0xFF6FADEB))))) {
   val artSize=minOf(248.dp,maxHeight*.42f,maxWidth*.72f)
   Canvas(Modifier.fillMaxSize()){
@@ -134,11 +134,11 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
    drawLine(Color(0xFF397CBF).copy(alpha=.55f),Offset(w*.75f,h*.32f),Offset(w*.75f,h*.76f),4f)
   }
   Column(Modifier.fillMaxSize().padding(horizontal=28.dp,vertical=maxHeight*.055f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceBetween){
-   Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.graphicsLayer{alpha=intro;scaleX=.94f+.06f*intro;scaleY=.94f+.06f*intro}){
+   Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.graphicsLayer{alpha=intro.value;scaleX=.94f+.06f*intro.value;scaleY=.94f+.06f*intro.value}){
     Text("熊猫记工",color=Color(0xFF104B8E),fontSize=34.sp,fontWeight=FontWeight.ExtraBold)
     Text("记工更轻松 · 工资更清晰",color=Color(0xFF2D659D),fontSize=14.sp,fontWeight=FontWeight.SemiBold)
    }
-   PandaArt(Modifier.size(artSize).scale(pulse).graphicsLayer{alpha=intro})
+   PandaArt(Modifier.size(artSize).scale(pulse).graphicsLayer{alpha=intro.value})
    Column(horizontalAlignment=Alignment.CenterHorizontally){
     Text("认真记录每一天的努力",color=Color(0xFF174C83),fontSize=16.sp,fontWeight=FontWeight.Bold)
     Spacer(Modifier.height(8.dp))
@@ -150,17 +150,23 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
  }
 }
 @Composable private fun PandaArt(modifier:Modifier){Canvas(modifier){val w=size.width;val h=size.height
- drawOval(Color(0xFF1769B5),Offset(w*.18f,h*.61f),Size(w*.64f,h*.42f))
+ drawOval(Brush.linearGradient(listOf(Color(0xFF318FE0),Color(0xFF0C4C91)),Offset(w*.2f,h*.62f),Offset(w*.8f,h)),Offset(w*.16f,h*.61f),Size(w*.68f,h*.42f))
  drawCircle(Color(0xFF17243B),w*.14f,Offset(w*.28f,h*.30f));drawCircle(Color(0xFF17243B),w*.14f,Offset(w*.72f,h*.30f))
- drawOval(Color(0xFFF8FBFF),Offset(w*.20f,h*.20f),Size(w*.60f,h*.57f))
+ drawOval(Brush.linearGradient(listOf(Color.White,Color(0xFFE7F2FF)),Offset(w*.35f,h*.18f),Offset(w*.7f,h*.75f)),Offset(w*.20f,h*.20f),Size(w*.60f,h*.57f))
  drawOval(Color(0xFF17243B),Offset(w*.28f,h*.37f),Size(w*.17f,h*.19f));drawOval(Color(0xFF17243B),Offset(w*.55f,h*.37f),Size(w*.17f,h*.19f))
  drawCircle(Color.White,w*.025f,Offset(w*.39f,h*.44f));drawCircle(Color.White,w*.025f,Offset(w*.62f,h*.44f))
+ drawCircle(Color(0xFFFFB8B8).copy(alpha=.42f),w*.035f,Offset(w*.29f,h*.55f));drawCircle(Color(0xFFFFB8B8).copy(alpha=.42f),w*.71f,h*.55f)
  drawOval(Color(0xFF17243B),Offset(w*.45f,h*.53f),Size(w*.10f,h*.065f))
  drawArc(Color(0xFF17243B),15f,150f,false,Offset(w*.42f,h*.55f),Size(w*.16f,h*.12f),style=Stroke(w*.012f))
- drawRoundRect(Color(0xFFFFC83D),Offset(w*.18f,h*.16f),Size(w*.64f,h*.105f),androidx.compose.ui.geometry.CornerRadius(w*.04f))
+ drawRoundRect(Brush.linearGradient(listOf(Color(0xFFFFE27A),Color(0xFFFFB91F)),Offset(w*.25f,h*.12f),Offset(w*.75f,h*.28f)),Offset(w*.18f,h*.16f),Size(w*.64f,h*.105f),androidx.compose.ui.geometry.CornerRadius(w*.04f))
  drawArc(Color(0xFFFFB91F),180f,180f,false,Offset(w*.24f,h*.035f),Size(w*.52f,h*.25f),style=Stroke(w*.075f))
- drawRoundRect(Color(0xFF1769B5),Offset(w*.16f,h*.62f),Size(w*.68f,h*.35f),androidx.compose.ui.geometry.CornerRadius(w*.12f))
+ drawRoundRect(Brush.linearGradient(listOf(Color(0xFF318FE0),Color(0xFF0C4C91)),Offset(w*.18f,h*.62f),Offset(w*.8f,h*.96f)),Offset(w*.16f,h*.62f),Size(w*.68f,h*.35f),androidx.compose.ui.geometry.CornerRadius(w*.12f))
  drawRoundRect(Color(0xFFB9DCFF),Offset(w*.43f,h*.66f),Size(w*.14f,h*.24f),androidx.compose.ui.geometry.CornerRadius(w*.035f))
+ drawRoundRect(Color(0xFF173B67),Offset(w*.67f,h*.64f),Size(w*.23f,h*.27f),androidx.compose.ui.geometry.CornerRadius(w*.035f))
+ drawRoundRect(Color(0xFFF8FBFF),Offset(w*.70f,h*.68f),Size(w*.17f,h*.19f),androidx.compose.ui.geometry.CornerRadius(w*.018f))
+ drawCircle(Color(0xFF1687F8),w*.025f,Offset(w*.785f,h*.76f))
+ drawRoundRect(Color(0xFF17243B),Offset(w*.02f,h*.66f),Size(w*.24f,h*.09f),androidx.compose.ui.geometry.CornerRadius(w*.05f))
+ drawCircle(Color(0xFFF8FBFF),w*.085f,Offset(w*.08f,h*.64f))
 }}
 @Composable private fun PageHeading(title:String,subtitle:String){Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text(title,color=INK,fontSize=23.sp,fontWeight=FontWeight.ExtraBold);Text(subtitle,color=MUT,fontSize=11.sp)}}
 @Composable private fun Metric(label:String,value:String){Column{Text(value,color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold);Text(label,color=Color(0xFFB6C3D9),fontSize=10.sp)}}
