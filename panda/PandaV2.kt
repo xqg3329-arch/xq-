@@ -108,7 +108,8 @@ private fun Home(
     onDelete: (LogItem) -> Unit,
     onToggleHide: () -> Unit
 ) {
-    val byDate = items.associateBy { it.date }
+    val byDate = items.groupBy { it.date }
+    var selectedDateDialog by remember { mutableStateOf<LocalDate?>(null) }
     LazyColumn(
         modifier = modifier.padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -152,24 +153,34 @@ private fun Home(
                                 Box(Modifier.weight(1f).height(48.dp).padding(2.dp), contentAlignment = Alignment.Center) {
                                     if (day in 1..month.lengthOfMonth()) {
                                         val date = month.atDay(day)
-                                        val entry = byDate[date.toString()]
+                                        val dayEntries = byDate[date.toString()].orEmpty()
                                         Column(
                                             Modifier.fillMaxSize()
                                                 .clip(RoundedCornerShape(9.dp))
                                                 .background(
                                                     if (date == LocalDate.now()) Color(0xFFFFF0D1)
-                                                    else if (entry != null) Color(0xFFEAF0FB)
+                                                    else if (dayEntries.isNotEmpty()) Color(0xFFEAF0FB)
                                                     else Color.Transparent
                                                 )
-                                                .clickable { onPick(date, entry) },
+                                                .clickable {
+                                                    when (dayEntries.size) {
+                                                        0 -> onPick(date, null)
+                                                        1 -> onPick(date, dayEntries.first())
+                                                        else -> selectedDateDialog = date
+                                                    }
+                                                },
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center
                                         ) {
                                             Text("$day", color = INK, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                            Box(
-                                                Modifier.size(5.dp).clip(CircleShape)
-                                                    .background(if (entry == null) Color.Transparent else G)
-                                            )
+                                            if (dayEntries.size > 1) {
+                                                Text("${dayEntries.size}条", color = N, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                            } else {
+                                                Box(
+                                                    Modifier.size(5.dp).clip(CircleShape)
+                                                        .background(if (dayEntries.isEmpty()) Color.Transparent else G)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -192,6 +203,40 @@ private fun Home(
         if (items.isEmpty()) {
             item { Text("还没有记录，点日历任意一天就能补记。", color = MUT) }
         }
+    }
+    selectedDateDialog?.let { date ->
+        val dayEntries = byDate[date.toString()].orEmpty()
+        AlertDialog(
+            onDismissRequest = { selectedDateDialog = null },
+            title = { Text(date.format(DateTimeFormatter.ofPattern("yyyy年M月d日")) + " · 当天记录") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    dayEntries.forEach { entry ->
+                        TextButton(
+                            onClick = {
+                                selectedDateDialog = null
+                                onPick(date, entry)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Text(entry.project.ifBlank { entry.attendance }, color = INK, fontWeight = FontWeight.Bold)
+                                Text(entry.attendance + " · 加班 " + entry.overtimeHours + " 小时" + " · " + if (hide) "金额已隐藏" else cash(entry.pay), color = MUT, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    selectedDateDialog = null
+                    onPick(date, null)
+                }) { Text("新增当天记录") }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedDateDialog = null }) { Text("关闭") }
+            }
+        )
     }
 }
 @Composable
