@@ -100,7 +100,7 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
     bottomBar={NavigationBar(containerColor=Color.White){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==5,{tab=5},{Icon(Icons.Default.List,null)},label={Text("记工")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.BarChart,null)},label={Text("统计")},colors=nav());NavigationBarItem(tab==2,{tab=2},{Icon(Icons.Default.Person,null)},label={Text("我的")},colors=nav())}},
     floatingActionButton={if(tab!=2 && tab!=3)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Icon(Icons.Default.Add,"新增记工")}}){pad->
      when(tab){
-      0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,total,days,ot,extra,hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide},{tab=3},{tab=1},{tab=5})
+      0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,logs.toList(),total,days,ot,extra,hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide},{tab=3},{tab=1},{tab=5})
       5->RecordsScreen(Modifier.fillMaxSize().padding(pad),month,{month=it},logs.toList(),hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)})
       1->Stats(Modifier.fillMaxSize().padding(pad),month,{month=it},logs.toList(),hide)
       3->PayrollScreen(Modifier.fillMaxSize().padding(pad),context,logs.toList(),hide)
@@ -117,13 +117,13 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
 @Composable private fun Week(){Row(Modifier.fillMaxWidth()){listOf("日","一","二","三","四","五","六").forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,color=MUT,fontSize=11.sp)}}}
 @Composable
 private fun Home(
- modifier:Modifier, month:YearMonth, onMonth:(YearMonth)->Unit, items:List<LogItem>,
+ modifier:Modifier, month:YearMonth, onMonth:(YearMonth)->Unit, items:List<LogItem>, allItems:List<LogItem>,
  total:Double, days:Double, ot:Double, extra:Double, hide:Boolean,
  onPick:(LocalDate,LogItem?)->Unit, onDelete:(LogItem)->Unit, onToggleHide:()->Unit,
  onPayroll:()->Unit, onStats:()->Unit, onRecords:()->Unit
 ){
  val today=LocalDate.now()
- val lastTotal=items.filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month.minusMonths(1)}.getOrDefault(false)}.sumOf{it.pay}
+ val lastTotal=allItems.filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month.minusMonths(1)}.getOrDefault(false)}.sumOf{it.pay}
  val growth=if(lastTotal>0)((total-lastTotal)/lastTotal*100)else 0.0
  LazyColumn(modifier.padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=12.dp,bottom=96.dp)){
   item{
