@@ -2,7 +2,7 @@
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <path android:fillColor="#EAF4FF" android:pathData="M0,0h108v108h-108z"/>
-    <path android:fillColor="#1687F8" android:pathData="M54,5a49,49 0,1 0,0.1 0z"/>
+    <path android:fillColor="#1687F8" android:pathData="M54,5c27.1,0 49,21.9 49,49s-21.9,49 -49,49s-49,-21.9 -49,-49s21.9,-49 49,-49z"/>
     <path android:fillColor="#17243B" android:pathData="M18,32a14,14 0,1 0,28 0a14,14 0,1 0,-28 0 M62,32a14,14 0,1 0,28 0a14,14 0,1 0,-28 0"/>
     <path android:fillColor="#F8FBFF" android:pathData="M16,57c0,-23 17,-40 38,-40s38,17 38,40c0,23 -17,37 -38,37s-38,-14 -38,-37z"/>
     <path android:fillColor="#17243B" android:pathData="M27,54c4,-10 16,-12 22,-3c4,8 -1,17 -9,18c-9,1 -16,-7 -13,-15z M59,51c6,-9 18,-7 22,3c3,8 -4,15 -12,15c-9,-1 -14,-10 -10,-18z"/>
