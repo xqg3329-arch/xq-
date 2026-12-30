@@ -41,6 +41,34 @@ jobs:
           mkdir -p project/app/src/main/java/com/panda/attendance
           cp panda/MainActivity.kt project/app/src/main/java/com/panda/attendance/MainActivity.kt
 
+      - name: Create panda launcher icon
+        run: |
+          mkdir -p project/app/src/main/res/drawable
+          cat > project/app/src/main/res/drawable/ic_panda_launcher.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#2478F2" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#151923" android:pathData="M18,35a17,17 0,1 0,34 0a17,17 0,1 0,-34 0 M56,35a17,17 0,1 0,34 0a17,17 0,1 0,-34 0"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M18,57c0,-22 16,-39 36,-39s36,17 36,39c0,23 -16,38 -36,38s-36,-15 -36,-38z"/>
+              <path android:fillColor="#151923" android:pathData="M31,51c4,-8 14,-9 19,-2c2,5 -1,13 -8,15c-8,2 -15,-5 -11,-13z M58,49c6,-7 16,-5 19,3c2,8 -6,14 -13,12c-7,-2 -10,-10 -6,-15z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M37,53a4,4 0,1 0,8 0a4,4 0,1 0,-8 0 M64,53a4,4 0,1 0,8 0a4,4 0,1 0,-8 0"/>
+              <path android:fillColor="#151923" android:pathData="M47,69c3,-5 11,-5 14,0c-1,6 -5,9 -7,9s-6,-3 -7,-9z"/>
+              <path android:fillColor="#F8B92E" android:pathData="M18,35c1,-19 17,-29 36,-29s35,10 36,29c-8,-5 -20,-8 -36,-8s-28,3 -36,8z"/>
+              <path android:fillColor="#FFD45A" android:pathData="M23,32c5,-13 16,-20 31,-20s26,7 31,20c-19,-6 -43,-6 -62,0z"/>
+              <path android:fillColor="#1E5DBB" android:pathData="M22,91c8,-8 19,-12 32,-12s24,4 32,12v17h-64z"/>
+          </vector>
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("project/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          s = re.sub(r'(<application\\b[^>]*?)\\s+android:(?:roundIcon|icon)="[^"]*"', r'\\1', s)
+          s = re.sub(r'(<application\\b[^>]*?)>', r'\\1 android:icon="@drawable/ic_panda_launcher" android:roundIcon="@drawable/ic_panda_launcher">', s, count=1)
+          p.write_text(s)
+          PY
+
       - name: Upload extracted source for inspection
         uses: actions/upload-artifact@v4
         with:
