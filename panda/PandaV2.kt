@@ -76,7 +76,7 @@ private fun saveLogs(c:Context,ls:List<LogItem>){val a=JSONArray();ls.forEach{e-
     bottomBar={NavigationBar(containerColor=Color.White){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.BarChart,null)},label={Text("统计")},colors=nav());NavigationBarItem(tab==2,{tab=2},{Icon(Icons.Default.Person,null)},label={Text("我的")},colors=nav())}},
     floatingActionButton={if(tab!=2)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Icon(Icons.Default.Add,"新增记工")}}){pad->
      when(tab){
-      0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,total,days,ot,extra,hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)})
+      0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,total,days,ot,extra,hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide})
       1->Stats(Modifier.fillMaxSize().padding(pad),month,total,days,ot,extra,hide)
       else->Settings(Modifier.fillMaxSize().padding(pad),rate,standard,otMode,otValue,hide,{rate=it;pref(context).edit().putString("dayRate",it).apply()},{standard=it;pref(context).edit().putString("standardHours",it).apply()},{otMode=it;pref(context).edit().putString("overtimeMode",it).apply()},{otValue=it;pref(context).edit().putString("overtimeValue",it).apply()},{hide=!hide})
      }
@@ -101,7 +101,8 @@ private fun Home(
     extra: Double,
     hide: Boolean,
     onPick: (LocalDate, LogItem?) -> Unit,
-    onDelete: (LogItem) -> Unit
+    onDelete: (LogItem) -> Unit,
+    onToggleHide: () -> Unit
 ) {
     val byDate = items.associateBy { it.date }
     LazyColumn(
@@ -115,7 +116,7 @@ private fun Home(
                 colors = CardDefaults.cardColors(containerColor = N)
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("本月累计工资", modifier = Modifier.weight(1f), color = Color(0xFFBAC8DF), fontSize = 13.sp); IconButton(onClick = { /* privacy toggle is handled from the home summary */ }) { Icon(Icons.Default.Visibility, "金额隐私", tint = Color.White) } }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("本月累计工资", modifier = Modifier.weight(1f), color = Color(0xFFBAC8DF), fontSize = 13.sp); IconButton(onClick = onToggleHide) { Icon(if (hide) Icons.Default.VisibilityOff else Icons.Default.Visibility, "金额隐私", tint = Color.White) } }
                     Text(if (hide) "¥ ••••••" else cash(total), color = GL, fontSize = 31.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
