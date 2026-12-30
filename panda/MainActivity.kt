@@ -59,7 +59,7 @@ data class WorkEntry(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { PandaApp(this) }
+        setContent { PandaV2(this) }
     }
 }
 
