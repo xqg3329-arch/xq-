@@ -1,0 +1,126 @@
+package com.panda.attendance
+import android.content.Context
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val N=Color(0xFF0B1730); private val B=Color(0xFF193A6A); private val G=Color(0xFFE9B85A)
+private val GL=Color(0xFFFFE3A5); private val BG=Color(0xFFF1F3F8); private val INK=Color(0xFF17243B)
+private val MUT=Color(0xFF7D8799); private val GREEN=Color(0xFF16866B)
+private fun pref(c:Context)=c.getSharedPreferences("panda_work",0)
+private fun cash(v:Double)="¥"+String.format(Locale.CHINA,"%,.2f",v)
+private fun hours()=(2..20).map{it/2.0}
+private data class LogItem(val date:String,val project:String,val attendance:String,val workHours:Double,val dayRate:Double,
+ val standardHours:Double,val overtimeHours:Double,val overtimeMode:String,val overtimeValue:Double,val allowance:Double,val note:String){
+ val days get()=when(attendance){"一个工"->1.0;"半天"->0.5;"选小时"->if(standardHours>0)workHours/standardHours else 0.0;else->0.0}
+ val base get()=when(attendance){"一个工"->dayRate;"半天"->dayRate/2;"选小时"->if(standardHours>0)dayRate/standardHours*workHours else 0.0;else->0.0}
+ val otPay get()=if(overtimeMode=="倍率")(if(standardHours>0)dayRate/standardHours else 0.0)*overtimeValue*overtimeHours else overtimeValue*overtimeHours
+ val pay get()=base+otPay+allowance
+}
+private fun loadLogs(c:Context):List<LogItem>{
+ val raw=pref(c).getString("entries","[]")?:"[]"
+ return runCatching{val a=JSONArray(raw);(0 until a.length()).map{i->val o=a.getJSONObject(i)
+  if(o.has("attendance")) LogItem(o.optString("date"),o.optString("project",""),o.optString("attendance","一个工"),o.optDouble("workHours",9.0),o.optDouble("dayRate",0.0),o.optDouble("standardHours",9.0),o.optDouble("overtimeHours",0.0),o.optString("overtimeMode","固定单价"),o.optDouble("overtimeValue",0.0),o.optDouble("allowance",0.0),o.optString("note",""))
+  else {val m=o.optString("morning","上班");val a2=o.optString("afternoon","上班");val h=(if(m=="上班")o.optDouble("morningHours",4.5) else if(m=="半天")4.5 else 0.0)+(if(a2=="上班")o.optDouble("afternoonHours",4.5) else if(a2=="半天")4.5 else 0.0);val att=if(h==0.0)"休息" else if(h>=9)"一个工" else if(h==4.5)"半天" else "选小时"
+   LogItem(o.optString("date"),o.optString("project",""),att,h,o.optDouble("dayRate",0.0),9.0,o.optDouble("overtimeHours",0.0),"固定单价",o.optDouble("overtimeRate",0.0),o.optDouble("allowance",0.0),o.optString("note",""))}
+ }.distinctBy{it.date}}.getOrDefault(emptyList())
+}
+private fun saveLogs(c:Context,ls:List<LogItem>){val a=JSONArray();ls.forEach{e->a.put(JSONObject().put("date",e.date).put("project",e.project).put("attendance",e.attendance).put("workHours",e.workHours).put("dayRate",e.dayRate).put("standardHours",e.standardHours).put("overtimeHours",e.overtimeHours).put("overtimeMode",e.overtimeMode).put("overtimeValue",e.overtimeValue).put("allowance",e.allowance).put("note",e.note))};pref(c).edit().putString("entries",a.toString()).apply()}
+
+@Composable fun PandaV2(context:Context){
+ val logs=remember{mutableStateListOf<LogItem>().also{it.addAll(loadLogs(context))}}
+ var splash by remember{mutableStateOf(true)};var tab by remember{mutableIntStateOf(0)};var editing by remember{mutableStateOf<LogItem?>(null)}
+ var picked by remember{mutableStateOf(LocalDate.now())};var month by remember{mutableStateOf(YearMonth.now())};var hide by remember{mutableStateOf(false)}
+ var rate by remember{mutableStateOf(pref(context).getString("dayRate",pref(context).getString("rate","300"))?:"300")}
+ var standard by remember{mutableStateOf(pref(context).getString("standardHours","9")?:"9")}
+ var otMode by remember{mutableStateOf(pref(context).getString("overtimeMode","固定单价")?:"固定单价")}
+ var otValue by remember{mutableStateOf(pref(context).getString("overtimeValue","40")?:"40")}
+ val list=logs.filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}
+ val total=list.sumOf{it.pay};val days=list.sumOf{it.days};val ot=list.sumOf{it.overtimeHours};val extra=list.sumOf{it.allowance}
+ MaterialTheme(colorScheme=lightColorScheme(primary=N,secondary=G,background=BG,surface=Color.White,onSurface=INK)){
+  when{
+   splash->Splash{ splash=false }
+   editing!=null||tab==4->Editor(editing,picked,rate.toDoubleOrNull()?:0.0,standard.toDoubleOrNull()?:9.0,otMode,otValue.toDoubleOrNull()?:40.0,{editing=null;tab=0}){item->
+    editing?.let{old->logs.removeAll{it.date==old.date}};logs.removeAll{it.date==item.date};logs.add(item);saveLogs(context,logs);month=YearMonth.from(LocalDate.parse(item.date));editing=null;tab=0}
+   }
+   else->Scaffold(containerColor=BG,topBar={Row(Modifier.fillMaxWidth().background(N).padding(horizontal=18.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("熊猫记工",color=GL,fontSize=21.sp,fontWeight=FontWeight.ExtraBold);Text("记工更轻松 · 工资更清晰",color=Color(0xFFB9C7DF),fontSize=11.sp)};IconButton(onClick={hide=!hide}){Icon(if(hide)Icons.Default.VisibilityOff else Icons.Default.Visibility,"隐私模式",tint=G)}}},
+    bottomBar={NavigationBar(containerColor=N){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.CalendarMonth,null)},label={Text("日历")},colors=nav());NavigationBarItem(tab==2,{tab=2},{Icon(Icons.Default.Paid,null)},label={Text("工资")},colors=nav());NavigationBarItem(tab==3,{tab=3},{Icon(Icons.Default.Settings,null)},label={Text("我的")},colors=nav())}},
+    floatingActionButton={if(tab!=3)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Icon(Icons.Default.Add,"新增记工")}}){pad->
+     when(tab){
+      0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,total,days,ot,extra,hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)})
+      1->CalendarPage(Modifier.fillMaxSize().padding(pad),month,{month=it},logs,hide){d,e->picked=d;editing=e;tab=4}
+      2->Stats(Modifier.fillMaxSize().padding(pad),month,total,days,ot,extra,hide)
+      else->Settings(Modifier.fillMaxSize().padding(pad),rate,standard,otMode,otValue,hide,{rate=it;pref(context).edit().putString("dayRate",it).apply()},{standard=it;pref(context).edit().putString("standardHours",it).apply()},{otMode=it;pref(context).edit().putString("overtimeMode",it).apply()},{otValue=it;pref(context).edit().putString("overtimeValue",it).apply()},{hide=!hide})
+     }
+    }
+  }
+ }
+}
+@Composable private fun nav()=NavigationBarItemDefaults.colors(selectedIconColor=G,selectedTextColor=G,unselectedIconColor=Color(0xFF9EACC4),unselectedTextColor=Color(0xFF9EACC4),indicatorColor=B)
+@Composable private fun Splash(onEnter:()->Unit){Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF07142D),Color(0xFF193E75),Color(0xFF07142D)))).padding(horizontal=22.dp),horizontalAlignment=Alignment.CenterHorizontally){Spacer(Modifier.height(18.dp));Text("熊猫记工",color=GL,fontSize=32.sp,fontWeight=FontWeight.Black);Text("记工更轻松  ·  工资更清晰",color=Color.White,fontSize=16.sp,fontWeight=FontWeight.SemiBold);PandaArt(Modifier.fillMaxWidth().weight(1f).padding(vertical=16.dp).clip(RoundedCornerShape(26.dp)));Text("让每一份辛苦，都有清晰记录",color=Color(0xFFD4DDED),fontSize=13.sp);Spacer(Modifier.height(18.dp));Button(onClick=onEnter,modifier=Modifier.fillMaxWidth().height(56.dp),shape=RoundedCornerShape(30.dp),colors=ButtonDefaults.buttonColors(containerColor=G,contentColor=N)){Text("开启记工之旅  ›",fontSize=18.sp,fontWeight=FontWeight.Bold)};Spacer(Modifier.height(25.dp))}}
+@Composable private fun PandaArt(modifier:Modifier){Canvas(modifier){val w=size.width;val h=size.height;drawRect(Brush.verticalGradient(listOf(Color(0xFF2A5C91),Color(0xFF102747))));for(i in 0..5){val x=w*(.02f+i*.18f);val bh=h*(.17f+(i%3)*.05f);drawRect(Color(0xFF284A70),Offset(x,h*.66f-bh),Size(w*.12f,bh))};val y=h*.27f;drawLine(G,Offset(w*.4f,y),Offset(w*.96f,y),5f);drawLine(G,Offset(w*.54f,y),Offset(w*.54f,h*.68f),5f);drawLine(G,Offset(w*.54f,y),Offset(w*.46f,y+h*.12f),3f);drawLine(G,Offset(w*.54f,y),Offset(w*.66f,y+h*.12f),3f);drawRoundRect(Color(0xFF123B72),Offset(w*.14f,h*.68f),Size(w*.72f,h*.36f));drawCircle(Color(0xFF101827),w*.11f,Offset(w*.31f,h*.44f));drawCircle(Color(0xFF101827),w*.11f,Offset(w*.69f,h*.44f));drawOval(Color(0xFFF5F3EE),Offset(w*.22f,h*.35f),Size(w*.56f,h*.42f));drawOval(Color(0xFF111827),Offset(w*.30f,h*.47f),Size(w*.17f,h*.16f));drawOval(Color(0xFF111827),Offset(w*.53f,h*.47f),Size(w*.17f,h*.16f));drawCircle(Color.White,w*.025f,Offset(w*.4f,h*.54f));drawCircle(Color.White,w*.025f,Offset(w*.6f,h*.54f));drawOval(Color(0xFF111827),Offset(w*.46f,h*.60f),Size(w*.08f,h*.05f));drawArc(G,180f,180f,false,Offset(w*.23f,h*.27f),Size(w*.54f,h*.28f),style=Stroke(w*.065f));drawRoundRect(G,Offset(w*.20f,h*.39f),Size(w*.60f,h*.045f));val p=Path().apply{moveTo(0f,h*.93f);cubicTo(w*.28f,h*.84f,w*.7f,h*.99f,w,h*.88f)};drawPath(p,G,style=Stroke(5f))}}
+@Composable private fun Metric(label:String,value:String){Column{Text(value,color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold);Text(label,color=Color(0xFFB6C3D9),fontSize=10.sp)}}
+@Composable private fun Week(){Row(Modifier.fillMaxWidth()){listOf("日","一","二","三","四","五","六").forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,color=MUT,fontSize=11.sp)}}}
+@Composable private fun Home(modifier:Modifier,month:YearMonth,onMonth:(YearMonth)->Unit,items:List<LogItem>,total:Double,days:Double,ot:Double,extra:Double,hide:Boolean,onPick:(LocalDate,LogItem?)->Unit,onDelete:(LogItem)->Unit){
+ val by=items.associateBy{it.date};LazyColumn(modifier.padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=14.dp,bottom=85.dp)){
+  item{Card(shape=RoundedCornerShape(23.dp),colors=CardDefaults.cardColors(containerColor=N)){Column(Modifier.fillMaxWidth().padding(18.dp)){Text("本月累计工资",color=Color(0xFFBAC8DF),fontSize=13.sp);Text(if(hide)"¥ ••••••" else cash(total),color=GL,fontSize=31.sp,fontWeight=FontWeight.ExtraBold);Spacer(Modifier.height(12.dp));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Metric("出勤天数",if(hide)"••" else "%.1f天".format(days));Metric("加班时长",if(hide)"••" else "%.1f小时".format(ot));Metric("补贴其他",if(hide)"••" else cash(extra))}}}}
+  item{Card(shape=RoundedCornerShape(21.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){Column(Modifier.padding(12.dp)){Row(verticalAlignment=Alignment.CenterVertically){TextButton(onClick={onMonth(month.minusMonths(1))}){Text("‹",fontSize=24.sp,color=N)};Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月")),Modifier.weight(1f),textAlign=TextAlign.Center,color=INK,fontWeight=FontWeight.Bold);TextButton(onClick={onMonth(month.plusMonths(1))}){Text("›",fontSize=24.sp,color=N)}};Week();val offset=month.atDay(1).dayOfWeek.value%7;val count=((offset+month.lengthOfMonth()+6)/7)*7;repeat(count/7){w->Row(Modifier.fillMaxWidth()){repeat(7){c->val d=w*7+c-offset+1;Box(Modifier.weight(1f).height(48.dp).padding(2.dp),contentAlignment=Alignment.Center){if(d in 1..month.lengthOfMonth()){val dt=month.atDay(d);val e=by[dt.toString()];Column(Modifier.fillMaxSize().clip(RoundedCornerShape(9.dp)).background(if(dt==LocalDate.now())Color(0xFFFFF0D1) else if(e!=null)Color(0xFFEAF0FB) else Color.Transparent).clickable{onPick(dt,e)},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text("$d",color=INK,fontWeight=FontWeight.SemiBold,fontSize=13.sp);Box(Modifier.size(5.dp).clip(CircleShape).background(if(e==null)Color.Transparent else G))}}}}};Text("点击任意日期即可记工或补签",color=MUT,fontSize=11.sp)}}}
+  item{Text("本月记工记录",color=INK,fontSize=17.sp,fontWeight=FontWeight.Bold)}
+  items(items.sortedByDescending{it.date},key={it.date}){e->EntryCard(e,hide,{onPick(LocalDate.parse(e.date),e)},{onDelete(e)})}
+  if(items.isEmpty())item{Text("还没有记录，点日历任意一天就能补记。",color=MUT)}
+ }
+}
+@Composable private fun CalendarPage(modifier:Modifier,month:YearMonth,onMonth:(YearMonth)->Unit,items:List<LogItem>,hide:Boolean,onPick:(LocalDate,LogItem?)->Unit){val by=items.associateBy{it.date};Column(modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){Text("出勤日历",color=INK,fontSize=22.sp,fontWeight=FontWeight.Bold);Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(21.dp)){Column(Modifier.padding(12.dp)){Row(verticalAlignment=Alignment.CenterVertically){TextButton(onClick={onMonth(month.minusMonths(1))}){Text("‹",color=N,fontSize=24.sp)};Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月")),Modifier.weight(1f),textAlign=TextAlign.Center,color=INK,fontWeight=FontWeight.Bold);TextButton(onClick={onMonth(month.plusMonths(1))}){Text("›",color=N,fontSize=24.sp)}};Week();val off=month.atDay(1).dayOfWeek.value%7;val count=((off+month.lengthOfMonth()+6)/7)*7;repeat(count/7){w->Row(Modifier.fillMaxWidth()){repeat(7){c->val d=w*7+c-off+1;Box(Modifier.weight(1f).height(51.dp).padding(2.dp),contentAlignment=Alignment.Center){if(d in 1..month.lengthOfMonth()){val dt=month.atDay(d);val e=by[dt.toString()];Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(e!=null)Color(0xFFEAF0FB)else Color.Transparent).clickable{onPick(dt,e)},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text("$d",color=INK);if(e!=null)Text(if(hide)"••" else "¥%.0f".format(e.pay),fontSize=9.sp,color=GREEN)}}}}}}}};Text("点选日期，直接新增或修改当天记录",color=MUT,fontSize=12.sp)}}
+@Composable private fun EntryCard(e:LogItem,hide:Boolean,onEdit:()->Unit,onDelete:()->Unit){Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(16.dp)){Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(e.date+" · "+e.project.ifBlank{e.attendance},color=INK,fontWeight=FontWeight.Bold);Text(e.attendance+(if(e.attendance=="选小时")" · "+e.workHours+"小时" else "")+" · 加班"+e.overtimeHours+"小时",color=MUT,fontSize=11.sp);if(e.note.isNotBlank())Text(e.note,color=MUT,fontSize=11.sp)};Column(horizontalAlignment=Alignment.End){Text(if(hide)"¥••••" else cash(e.pay),color=GREEN,fontWeight=FontWeight.Bold);Row{IconButton(onClick=onEdit){Icon(Icons.Default.Edit,"编辑",tint=MUT)};IconButton(onClick=onDelete){Icon(Icons.Default.Delete,"删除",tint=MUT)}}}}}}
+@Composable private fun Stats(modifier:Modifier,month:YearMonth,total:Double,days:Double,ot:Double,extra:Double,hide:Boolean){Column(modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){Text("工资统计",color=INK,fontSize=22.sp,fontWeight=FontWeight.Bold);Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月")),color=MUT);Card(colors=CardDefaults.cardColors(containerColor=N),shape=RoundedCornerShape(22.dp)){Column(Modifier.fillMaxWidth().padding(20.dp)){Text("本月累计工资",color=Color(0xFFB9C7DF));Text(if(hide)"¥••••••" else cash(total),color=GL,fontSize=30.sp,fontWeight=FontWeight.ExtraBold)}};Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(17.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){StatLine("出勤天数",if(hide)"••" else "%.1f 天".format(days));StatLine("加班时长",if(hide)"••" else "%.1f 小时".format(ot));StatLine("补贴及其他",if(hide)"¥••••" else cash(extra))}};Text("基本工资 + 加班工资 + 补贴及其他 = 当天共计",color=MUT,fontSize=12.sp)}}
+@Composable private fun StatLine(a:String,b:String){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(a,color=MUT);Text(b,color=INK,fontWeight=FontWeight.Bold)}}
+@Composable private fun Settings(modifier:Modifier,rate:String,standard:String,mode:String,value:String,hide:Boolean,onRate:(String)->Unit,onStandard:(String)->Unit,onMode:(String)->Unit,onValue:(String)->Unit,toggle:()->Unit){Column(modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){Text("工资计算设置",color=INK,fontSize=22.sp,fontWeight=FontWeight.Bold);Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text("基础工资",color=INK,fontWeight=FontWeight.Bold);Field("日工资（元）",rate,onRate);Field("一个工对应的上班时间（小时）",standard,onStandard);val h=standard.toDoubleOrNull()?:0.0;Text("自动换算小时工资："+if(h>0)cash((rate.toDoubleOrNull()?:0.0)/h)else"请填写工时",color=GREEN,fontWeight=FontWeight.Bold)}};Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text("加班工资",color=INK,fontWeight=FontWeight.Bold);Choice(listOf("固定单价","倍率"),mode,onMode);Field(if(mode=="倍率")"加班倍率（例如 1.5）" else "加班单价（元/小时）",value,onValue);Text(if(mode=="倍率")"正常小时工资 × 倍率 × 加班时长" else "固定小时单价 × 加班时长",color=MUT,fontSize=11.sp)}};Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){Row(Modifier.fillMaxWidth().clickable{toggle()}.padding(15.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("隐私模式",color=INK,fontWeight=FontWeight.Bold);Text("隐藏金额和工时",color=MUT,fontSize=11.sp)};Switch(hide,{toggle()})}};Text("修改工资标准不会改变已经保存的历史记录。",color=MUT,fontSize=11.sp)}}}
+@Composable private fun Field(label:String,value:String,onValue:(String)->Unit){OutlinedTextField(value,onValue,modifier=Modifier.fillMaxWidth(),label={Text(label)},singleLine=true,shape=RoundedCornerShape(11.dp))}
+@Composable private fun Choice(options:List<String>,selected:String,onSelect:(String)->Unit){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){options.forEach{o->val active=o==selected;Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if(active)N else Color(0xFFF0F2F7)).clickable{onSelect(o)}.padding(11.dp),contentAlignment=Alignment.Center){Text(o,color=if(active)GL else INK,fontWeight=FontWeight.Bold)}}}}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun Editor(old:LogItem?,initialDate:LocalDate,initialRate:Double,initialStandard:Double,defaultMode:String,defaultValue:Double,onBack:()->Unit,onSave:(LogItem)->Unit){
+ var date by remember{mutableStateOf(runCatching{LocalDate.parse(old?.date?:initialDate.toString())}.getOrDefault(initialDate))};var month by remember{mutableStateOf(YearMonth.from(date))}
+ var project by remember{mutableStateOf(old?.project?:"")};var attendance by remember{mutableStateOf(old?.attendance?:"一个工")};var workHours by remember{mutableDoubleStateOf(old?.workHours?:initialStandard)}
+ var rate by remember{mutableStateOf((old?.dayRate?:initialRate).toString())};var standard by remember{mutableStateOf((old?.standardHours?:initialStandard).toString())}
+ var otHours by remember{mutableDoubleStateOf(old?.overtimeHours?:0.0)};var mode by remember{mutableStateOf(old?.overtimeMode?:defaultMode)};var value by remember{mutableStateOf((old?.overtimeValue?:defaultValue).toString())}
+ var allowance by remember{mutableStateOf((old?.allowance?:0.0).toString())};var note by remember{mutableStateOf(old?.note?:"")};var error by remember{mutableStateOf("")}
+ val r=rate.toDoubleOrNull()?:0.0;val sh=standard.toDoubleOrNull()?:0.0;val ov=value.toDoubleOrNull()?:0.0;val al=allowance.toDoubleOrNull()?:0.0
+ val base=when(attendance){"一个工"->r;"半天"->r/2;"选小时"->if(sh>0)r/sh*workHours else 0.0;else->0.0};val otPay=if(mode=="倍率")(if(sh>0)r/sh else 0.0)*ov*otHours else ov*otHours;val sum=base+otPay+al
+ Scaffold(containerColor=BG,topBar={TopAppBar(title={Text(if(old==null)"新增记工"else"修改记工",color=Color.White,fontWeight=FontWeight.Bold)},navigationIcon={TextButton(onClick=onBack){Text("取消",color=G)}},colors=TopAppBarDefaults.topAppBarColors(containerColor=N))},bottomBar={Row(Modifier.fillMaxWidth().background(N).padding(12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("当天共计",color=Color(0xFFB9C7DF),fontSize=11.sp);Text(cash(sum),color=GL,fontSize=22.sp,fontWeight=FontWeight.ExtraBold)};Button(onClick={if(r<0||sh<=0||workHours<0||otHours<0||ov<0||al<0)error="请检查工资、工时和费用"else onSave(LogItem(date.toString(),project,attendance,workHours,r,sh,otHours,mode,ov,al,note))},colors=ButtonDefaults.buttonColors(containerColor=G,contentColor=N),shape=RoundedCornerShape(14.dp)){Text("保存记录",fontWeight=FontWeight.Bold)}}}){pad->
+ LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(top=10.dp,bottom=15.dp)){
+  item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){Text("选择日期",color=INK,fontWeight=FontWeight.Bold);Row(verticalAlignment=Alignment.CenterVertically){TextButton(onClick={month=month.minusMonths(1)}){Text("‹",fontSize=23.sp,color=N)};Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月")),Modifier.weight(1f),textAlign=TextAlign.Center,color=INK,fontWeight=FontWeight.Bold);TextButton(onClick={month=month.plusMonths(1)}){Text("›",fontSize=23.sp,color=N)}};LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)){items((1..month.lengthOfMonth()).toList()){d->val dt=month.atDay(d);val active=dt==date;Column(Modifier.width(41.dp).clip(RoundedCornerShape(10.dp)).background(if(active)N else Color(0xFFF0F2F7)).clickable{date=dt}.padding(vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally){Text("$d",color=if(active)GL else INK,fontWeight=FontWeight.Bold);Text(dt.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT,Locale.CHINA),color=if(active)Color.White else MUT,fontSize=9.sp)}}};Text(date.format(DateTimeFormatter.ofPattern("M月d日 E",Locale.CHINA)),color=MUT,fontSize=11.sp);Field("工作项目（选填）",project){project=it}}}}
+  item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("今天上班情况",color=INK,fontWeight=FontWeight.Bold);Choice(listOf("一个工","半天","选小时","休息"),attendance){attendance=it};if(attendance=="选小时"){Text("上班时长 · "+workHours+" 小时",color=MUT,fontSize=12.sp);HourScroll(workHours){workHours=it}}}}}
+  item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("加班时长 · "+otHours+" 小时",color=INK,fontWeight=FontWeight.Bold);HourScroll(otHours,true){otHours=it};Text("加班方式："+if(mode=="倍率")value+" 倍"else value+" 元/小时",color=MUT,fontSize=11.sp);Field("补贴及其他费用（元）",allowance){allowance=it}}}}
+  item{Card(colors=CardDefaults.cardColors(containerColor=N),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){Text("当天工资计算",color=Color(0xFFB9C7DF),fontWeight=FontWeight.Bold);StatLine("基本工资",cash(base));StatLine("加班工资",cash(otPay));StatLine("补贴及其他",cash(al));HorizontalDivider(color=Color(0xFF465675));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("当天共计",color=Color.White,fontWeight=FontWeight.Bold);Text(cash(sum),color=GL,fontSize=19.sp,fontWeight=FontWeight.ExtraBold)}}}}
+  item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(12.dp)){Text("备注",color=INK,fontWeight=FontWeight.Bold);OutlinedTextField(note,{note=it},modifier=Modifier.fillMaxWidth(),label={Text("当天工作情况（选填）")},minLines=2,shape=RoundedCornerShape(11.dp));if(error.isNotBlank())Text(error,color=Color.Red,fontSize=12.sp)}}}
+ }
+}
+}
+@Composable private fun HourScroll(value:Double,zero:Boolean=false,onSelect:(Double)->Unit){val opts=(if(zero)listOf(0.0)else emptyList())+hours();LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){items(opts){v->val active=value==v;Box(Modifier.clip(RoundedCornerShape(10.dp)).background(if(active)N else Color(0xFFF0F2F7)).clickable{onSelect(v)}.padding(horizontal=12.dp,vertical=10.dp)){Text(if(v%1.0==0.0)v.toInt().toString()else v.toString(),color=if(active)GL else INK,fontWeight=FontWeight.Bold)}}}}
