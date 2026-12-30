@@ -93,3 +93,5 @@ jobs:
           name: PandaAttendance-APK
           path: project/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+# Rebuild APK after the latest Panda UI alignment changes.
