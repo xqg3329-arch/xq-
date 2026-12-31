@@ -40,13 +40,7 @@ jobs:
           mkdir -p "$RES/drawable" "$RES/drawable-nodpi" "$RES/mipmap-anydpi" "$RES/mipmap-anydpi-v26" "$RES/values"
           cp panda/assets/panda_icon.xml "$RES/drawable/panda_icon.xml"
           cp panda/assets/panda_icon_foreground.xml "$RES/drawable/ic_panda_launcher_foreground.xml"
-          cp panda/assets/icon.jpg "$RES/drawable-nodpi/panda_launcher_source.jpg"
           cp panda/assets/splash.jpg "$RES/drawable-nodpi/panda_splash.jpg"
-          cat > "$RES/drawable/panda_launcher_art.xml" <<'EOF'
-          <bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-              android:src="@drawable/panda_launcher_source"
-              android:gravity="center" />
-          EOF
           cp panda/assets/panda_icon.xml "$RES/mipmap-anydpi/ic_launcher.xml"
           cat > "$RES/values/panda_colors.xml" <<'EOF'
           <resources><color name="panda_icon_background">#EAF4FF</color></resources>
@@ -54,7 +48,7 @@ jobs:
           cat > "$RES/mipmap-anydpi-v26/ic_launcher.xml" <<'EOF'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@color/panda_icon_background"/>
-            <foreground android:drawable="@drawable/panda_launcher_art"/>
+            <foreground android:drawable="@drawable/ic_panda_launcher_foreground"/>
           </adaptive-icon>
           EOF
           python3 - <<'PY'
