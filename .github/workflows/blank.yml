@@ -36,11 +36,11 @@ jobs:
           mkdir -p "$RES/drawable" "$RES/drawable-nodpi" "$RES/mipmap-anydpi" "$RES/mipmap-anydpi-v26" "$RES/values"
           cp panda/assets/panda_icon.xml "$RES/drawable/panda_icon.xml"
           cp panda/assets/panda_icon_foreground.xml "$RES/drawable/ic_panda_launcher_foreground.xml"
-          cp panda/assets/icon.jpg "$RES/drawable-nodpi/panda_launcher_art.jpg"
+          cp panda/assets/icon.jpg "$RES/drawable-nodpi/panda_launcher_source.jpg"
           cp panda/assets/splash.jpg "$RES/drawable-nodpi/panda_splash.jpg"
           cat > "$RES/drawable/panda_launcher_art.xml" <<\x27EOF\x27
           <bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-              android:src="@drawable/panda_launcher_art"
+              android:src="@drawable/panda_launcher_source"
               android:gravity="center" />
           EOF
           cp panda/assets/panda_icon.xml "$RES/mipmap-anydpi/ic_launcher.xml"
