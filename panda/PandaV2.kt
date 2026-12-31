@@ -63,7 +63,7 @@ private fun hours()=(2..20).map{it/2.0}
 private data class LogItem(val date:String,val project:String,val attendance:String,val workHours:Double,val dayRate:Double,
  val standardHours:Double,val overtimeHours:Double,val overtimeMode:String,val overtimeValue:Double,val allowance:Double,val note:String,
  val id:String=UUID.randomUUID().toString(),val legacyJson:String="",val allowanceDetails:String="",val customPay:Double=0.0,val useCustom:Boolean=false,val workType:String="点工",val quantity:Double=1.0,val unit:String="项",val unitPrice:Double=0.0,val fixedAmount:Double=0.0){
- val days get()=when(attendance){"一个工"->1.0;"半天"->0.5;"选小时"->if(standardHours>0)workHours/standardHours else 0.0;else->0.0}
+ val days get()=when(workType){"短工"->quantity;"点工"->when(attendance){"一个工"->1.0;"半天"->0.5;"选小时"->if(standardHours>0)workHours/standardHours else 0.0;else->0.0};else->0.0}
  val base get()=when(attendance){"一个工"->dayRate;"半天"->dayRate/2;"选小时"->if(standardHours>0)dayRate/standardHours*workHours else 0.0;else->0.0}
  val otPay get()=if(overtimeMode=="倍率")(if(standardHours>0)dayRate/standardHours else 0.0)*overtimeValue*overtimeHours else overtimeValue*overtimeHours
  val pay get()=when(workType){"包工","其他费用"->fixedAmount;"短工","工程量"->quantity*unitPrice;else->if(useCustom)customPay else base+otPay+allowance}
