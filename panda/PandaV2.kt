@@ -403,7 +403,7 @@ private fun CalendarPage(
    }
    Column(Modifier.weight(1f).padding(horizontal=10.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
     Text(e.project.ifBlank{e.attendance},color=INK,fontWeight=FontWeight.Bold,fontSize=13.sp)
-    Text(e.attendance+(if(e.attendance=="选小时")" · "+e.workHours+"小时" else "")+"  加班 "+e.overtimeHours+"小时",color=MUT,fontSize=10.sp)
+    Text(when(e.workType){"点工"->e.attendance+(if(e.attendance=="选小时")" · "+e.workHours+"小时" else "")+"  加班 "+e.overtimeHours+"小时";"包工"->"包工结算 · "+cash(e.fixedAmount);"短工"->"短工 "+e.quantity+"天 × "+cash(e.unitPrice)+"/天";"工程量"->"工程量 "+e.quantity+" "+e.unit+" × "+cash(e.unitPrice);else->"其他费用 · "+cash(e.fixedAmount)},color=MUT,fontSize=10.sp)
     if(e.allowanceDetails.isNotBlank())Text("补贴："+e.allowanceDetails,color=MUT,fontSize=10.sp)
     if(e.note.isNotBlank())Text(e.note,color=MUT,fontSize=10.sp,maxLines=1)
    }
