@@ -177,7 +177,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
         val date=month.atDay(day);val entry=byDate[date.toString()]
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(entry!=null)B else BG).clickable{onPick(date,entry)}.padding(vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
          Text("$day",color=if(date==LocalDate.now())N else INK,fontWeight=if(date==LocalDate.now())FontWeight.ExtraBold else FontWeight.Medium,fontSize=13.sp)
-         if(entry!=null)Text(if(entry.attendance=="休息")"休息"else entry.attendance,fontSize=8.sp,color=GREEN,maxLines=1)
+         if(entry!=null)Text(when(entry.attendance){"一个工"->"1工";"半天"->"半工";"选小时"->"%.1fh".format(entry.workHours);"休息"->"休息";else->entry.attendance},fontSize=8.sp,color=GREEN,maxLines=1,fontWeight=FontWeight.SemiBold)
         }
        }
       }
@@ -538,11 +538,11 @@ private fun CalendarPage(
   }}}
   item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(2.dp),shape=RoundedCornerShape(14.dp)){Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
    Text("工作内容",color=INK,fontWeight=FontWeight.Bold,fontSize=14.sp)
-   Choice(listOf("点工","包工","短工","工程量","其他费用"),workType){workType=it}
+   LazyRow(horizontalArrangement=Arrangement.spacedBy(7.dp),contentPadding=PaddingValues(vertical=2.dp)){items(listOf("点工","包工","短工","工程量","其他费用")){kind->val active=workType==kind;Column(Modifier.width(66.dp).clip(RoundedCornerShape(11.dp)).background(if(active)N else Color(0xFFF0F2F7)).clickable{workType=kind}.padding(vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)){Box(Modifier.size(7.dp).clip(CircleShape).background(if(active)Color.White else Color(0xFFB9C5D6)));Text(kind,color=if(active)Color.White else INK,fontSize=11.sp,fontWeight=FontWeight.Bold)}}}
    Divider(color=Color(0xFFE8EDF5))
    if(workType=="点工"){
     Text("出勤情况",color=INK,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
-    Choice(listOf("一个工","半天","选小时","休息"),attendance){attendance=it}
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)){listOf("一个工","半天","选小时","休息").forEach{opt->val active=attendance==opt;Column(Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if(active)B else Color(0xFFF4F6FA)).clickable{attendance=opt}.padding(vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)){Text(when(opt){"一个工"->"1.0";"半天"->"0.5";"选小时"->"小时";else->"休息"},color=if(active)N else MUT,fontSize=15.sp,fontWeight=FontWeight.ExtraBold);Text(opt,color=if(active)N else INK,fontSize=10.sp,fontWeight=FontWeight.SemiBold)}}}
     if(attendance=="选小时"){Text("上班时长 · "+workHours+" 小时",color=MUT,fontSize=12.sp);HourScroll(workHours){workHours=it}}
     Field("项目日工资（元）",rate){rate=it}
     Field("标准工时（小时）",standard){standard=it}
