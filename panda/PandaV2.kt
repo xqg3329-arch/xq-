@@ -230,11 +230,12 @@ private fun ProjectsScreen(modifier:Modifier,context:Context,logs:List<LogItem>,
  val names=(rules.keys+logs.map{it.project}.filter{it.isNotBlank()}).distinct().sorted()
  LazyColumn(modifier.padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(top=14.dp,bottom=90.dp)){
   item{PageHeading("项目 / 班组","查看各项目记工与工资规则")}
-  item{Button(onClick=onAdd,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=N)){Icon(Icons.Default.Add,null);Text("新增项目记工")}}
+  item{Card(colors=CardDefaults.cardColors(containerColor=N),shape=RoundedCornerShape(17.dp),elevation=CardDefaults.cardElevation(2.dp)){Row(Modifier.fillMaxWidth().padding(horizontal=15.dp,vertical=14.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Column{Text("项目总数",color=Color(0xFFD8E9FF),fontSize=11.sp);Text("${names.size}",color=Color.White,fontSize=23.sp,fontWeight=FontWeight.Bold)};Column(horizontalAlignment=Alignment.End){Text("累计记工收入",color=Color(0xFFD8E9FF),fontSize=11.sp);Text(cash(logs.sumOf{it.pay}),color=Color.White,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}}}}
+  item{Button(onClick=onAdd,modifier=Modifier.fillMaxWidth().height(46.dp),shape=RoundedCornerShape(12.dp),colors=ButtonDefaults.buttonColors(containerColor=N)){Icon(Icons.Default.Add,null);Spacer(Modifier.width(6.dp));Text("新增项目记工",fontWeight=FontWeight.Bold)}}
   if(names.isEmpty())item{Card(colors=CardDefaults.cardColors(containerColor=Color.White)){Column(Modifier.fillMaxWidth().padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally){Text("还没有项目",color=INK,fontWeight=FontWeight.Bold);Text("新增一条记工后，项目会自动显示在这里。",color=MUT,fontSize=12.sp)}}}
   else names.forEach{name->
    val rows=logs.filter{it.project==name};val earned=rows.sumOf{it.pay};val rule=rules[name]
-   item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){Row(verticalAlignment=Alignment.CenterVertically){Text(name,Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold,fontSize=15.sp);Text("${rows.size} 笔记录",color=MUT,fontSize=11.sp)};Text("累计应得  "+cash(earned),color=N,fontWeight=FontWeight.Bold,fontSize=17.sp);Text(if(rule!=null)"日薪 ${cash(rule.dayRate)} · 标准工时 ${rule.standardHours} 小时"else"尚未设置独立工资规则",color=MUT,fontSize=11.sp)}}}
+   item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){Row(verticalAlignment=Alignment.CenterVertically){Text(name,Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold,fontSize=15.sp);Text("${rows.size} 笔记录",color=MUT,fontSize=11.sp)};Text("累计应得  "+cash(earned),color=N,fontWeight=FontWeight.Bold,fontSize=17.sp);Text(if(rule!=null)"日薪 ${cash(rule.dayRate)} · 标准工时 ${rule.standardHours} 小时"else"尚未设置独立工资规则",color=MUT,fontSize=11.sp);Divider(color=BG);Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("出勤 %.1f 天".format(rows.sumOf{it.days}),color=MUT,fontSize=10.sp);Text("加班 %.1f 小时".format(rows.sumOf{it.overtimeHours}),color=MUT,fontSize=10.sp);Text("补贴 "+cash(rows.sumOf{it.allowance}),color=MUT,fontSize=10.sp)}}}}
   }
  }
 }
@@ -249,6 +250,7 @@ private fun RecordsScreen(
  val overtime=records.sumOf{it.overtimeHours}
  LazyColumn(modifier.padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(11.dp),contentPadding=PaddingValues(top=13.dp,bottom=96.dp)){
   item{PageHeading("记工明细","按月份查看出勤、补记日期与每日工资")}
+  item{Row(Modifier.fillMaxWidth().padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically){Text("本月共 ${records.size} 笔记录",color=MUT,fontSize=11.sp);Spacer(Modifier.weight(1f));Text("点击日历日期可补记或修改",color=MUT,fontSize=10.sp)}}
   item{
    Card(elevation=CardDefaults.cardElevation(defaultElevation=2.dp),shape=RoundedCornerShape(19.dp),colors=CardDefaults.cardColors(containerColor=N)){
     Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
@@ -370,11 +372,8 @@ private fun CalendarPage(
                                     ) {
                                         Text("$day", color = INK)
                                         if (entry != null) {
-                                            Text(
-                                                if (hide) "••" else "¥%.0f".format(entry.pay),
-                                                fontSize = 9.sp,
-                                                color = GREEN
-                                            )
+                                            Text(entry.attendance.ifBlank { "已记工" },fontSize = 8.sp,color = N,maxLines = 1)
+                                            Text(if (hide) "••" else "¥%.0f".format(entry.pay),fontSize = 9.sp,color = GREEN)
                                         }
                                     }
                                 }
