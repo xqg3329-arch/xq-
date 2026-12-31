@@ -59,7 +59,7 @@ private val GL=Color.White; private val BG=Color(0xFFF3F8FF); private val INK=Co
 private val MUT=Color(0xFF7D8799); private val GREEN=Color(0xFF16866B)
 private fun pref(c:Context)=c.getSharedPreferences("panda_work",0)
 private fun cash(v:Double)="¥"+String.format(Locale.CHINA,"%,.2f",v)
-private fun hours()=(2..20).map{it/2.0}
+private fun hours()=(1..48).map{it/2.0}
 private data class LogItem(val date:String,val project:String,val attendance:String,val workHours:Double,val dayRate:Double,
  val standardHours:Double,val overtimeHours:Double,val overtimeMode:String,val overtimeValue:Double,val allowance:Double,val note:String,
  val id:String=UUID.randomUUID().toString(),val legacyJson:String="",val allowanceDetails:String="",val customPay:Double=0.0,val useCustom:Boolean=false,val workType:String="点工",val quantity:Double=1.0,val unit:String="项",val unitPrice:Double=0.0,val fixedAmount:Double=0.0){
