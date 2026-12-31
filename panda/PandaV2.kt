@@ -127,13 +127,34 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
   delay(2550)
   onEnter()
  }
- Box(Modifier.fillMaxSize().background(Color(0xFFEAF4FF))){
-  Image(
-   painter=painterResource(id=R.drawable.panda_splash),
-   contentDescription="熊猫记工启动页",
-   modifier=Modifier.fillMaxSize().graphicsLayer{alpha=splashAlpha.value},
-   contentScale=ContentScale.Crop
-  )
+ Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFBFE3FF),Color(0xFFF7FBFF),Color(0xFFDCEEFF))))){
+  Canvas(Modifier.fillMaxSize()){
+   val w=size.width; val h=size.height
+   // Soft clouds and a scalable construction-site skyline.
+   drawCircle(Color.White.copy(alpha=.48f),w*.13f,Offset(w*.16f,h*.23f))
+   drawCircle(Color.White.copy(alpha=.55f),w*.17f,Offset(w*.31f,h*.22f))
+   drawCircle(Color.White.copy(alpha=.42f),w*.12f,Offset(w*.46f,h*.24f))
+   val skyline=Color(0xFF79B5E7).copy(alpha=.32f)
+   drawRect(skyline,Offset(0f,h*.48f),Size(w,h*.23f))
+   for(i in 0..5){
+    val x=w*(.04f+i*.19f)
+    drawRect(Color(0xFF6CA7D5).copy(alpha=.22f),Offset(x,h*(.43f+(i%2)*.05f)),Size(w*.12f,h*.28f))
+    drawLine(Color(0xFF397FB7).copy(alpha=.48f),Offset(x-w*.02f,h*.42f),Offset(x+w*.16f,h*.42f),w*.009f)
+    drawLine(Color(0xFF397FB7).copy(alpha=.48f),Offset(x+w*.02f,h*.42f),Offset(x+w*.02f,h*.23f),w*.009f)
+    drawLine(Color(0xFF397FB7).copy(alpha=.4f),Offset(x+w*.02f,h*.24f),Offset(x+w*.14f,h*.34f),w*.006f)
+   }
+   drawOval(Brush.verticalGradient(listOf(Color(0xFF58A9F4),Color(0xFF1678D4))),Offset(-w*.18f,h*.80f),Size(w*1.36f,h*.32f))
+   drawOval(Color(0xFF8BC7FF).copy(alpha=.75f),Offset(-w*.12f,h*.83f),Size(w*1.24f,h*.25f))
+  }
+  Column(Modifier.fillMaxSize().padding(horizontal=24.dp,vertical=34.dp),horizontalAlignment=Alignment.CenterHorizontally){
+   Text("熊猫记工",color=Color(0xFF126CC4),fontSize=38.sp,fontWeight=FontWeight.ExtraBold)
+   Spacer(Modifier.height(8.dp))
+   Text("记工更轻松  工资更清晰",color=Color(0xFF285A83),fontSize=17.sp,fontWeight=FontWeight.SemiBold)
+   Spacer(Modifier.weight(1f))
+   PandaArt(Modifier.fillMaxWidth().height(390.dp).graphicsLayer{alpha=splashAlpha.value})
+   Spacer(Modifier.weight(.55f))
+   Text("让每一份辛苦，都有清晰记录",color=Color(0xFF245A88),fontSize=13.sp,fontWeight=FontWeight.Medium)
+  }
  }
 }
 @Composable private fun PandaArt(modifier:Modifier){Canvas(modifier){val w=size.width;val h=size.height
