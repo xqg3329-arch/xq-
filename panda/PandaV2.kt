@@ -126,7 +126,7 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
    painter=painterResource(id=R.drawable.panda_splash),
    contentDescription="熊猫记工启动页",
    modifier=Modifier.fillMaxSize(),
-   contentScale=ContentScale.FillBounds
+   contentScale=ContentScale.Crop
   )
  }
 }
