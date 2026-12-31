@@ -276,6 +276,7 @@ private fun RecordsScreen(
  val income=records.sumOf{it.pay}
  val days=records.groupBy{it.date}.values.sumOf{day->day.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+day.filter{it.workType=="短工"}.sumOf{it.days}}
  val overtime=records.filter{it.workType=="点工"}.sumOf{it.overtimeHours}
+ val workHours=records.filter{it.workType=="点工"}.sumOf{it.workHours}
  LazyColumn(modifier.padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(11.dp),contentPadding=PaddingValues(top=13.dp,bottom=96.dp)){
   item{PageHeading("记工明细","按月份查看出勤、补记日期与每日工资")}
   item{Row(Modifier.fillMaxWidth().padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically){Text("本月共 ${records.size} 笔记录",color=MUT,fontSize=11.sp);Spacer(Modifier.weight(1f));Text("点击日历日期可补记或修改",color=MUT,fontSize=10.sp)}}
@@ -289,10 +290,9 @@ private fun RecordsScreen(
      }
      Text(if(hide)"¥ ••••••"else cash(income),color=Color.White,fontSize=28.sp,fontWeight=FontWeight.ExtraBold)
      Divider(color=Color(0x5588BFFF))
-     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-      Metric("出勤天数","%.1f天".format(days));Metric("工作时长","%.1f小时".format(workHours))
-      Metric("记录笔数","${records.size}笔")
-      Metric("加班时长","%.1f小时".format(overtime))
+     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
+      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Metric("出勤天数","%.1f天".format(days));Metric("工作时长","%.1f小时".format(workHours))}
+      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Metric("工资收入",if(hide)"¥••••"else cash(income));Metric("加班时长","%.1f小时".format(overtime))}
      }
     }
    }
