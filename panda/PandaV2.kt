@@ -212,7 +212,8 @@ private fun Home(
 ){
  val today=LocalDate.now()
  val projectNames=allItems.map{it.project}.filter{it.isNotBlank()}.distinct()
- var currentProject by remember(projectNames){mutableStateOf(projectNames.firstOrNull()?: "请选择项目")}\n LaunchedEffect(currentProject){onProjectSelected(if(currentProject=="请选择项目") "" else currentProject)}
+ var currentProject by remember(projectNames){mutableStateOf(projectNames.firstOrNull()?: "请选择项目")}
+  LaunchedEffect(currentProject){onProjectSelected(if(currentProject=="请选择项目") "" else currentProject)}
  var wageExpanded by remember{mutableStateOf(true)}
  LazyColumn(modifier.padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(top=8.dp,bottom=92.dp)){
   item{Row(Modifier.fillMaxWidth().padding(horizontal=3.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
