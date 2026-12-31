@@ -27,6 +27,14 @@ jobs:
           ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
           if [ -z "$ZIP_FILE" ]; then echo "No ZIP file found"; exit 1; fi
           unzip -q "$ZIP_FILE" -d project
+      - name: Restore approved splash asset from v176 source
+        uses: actions/download-artifact@v4
+        with:
+          name: PandaAttendance-Source
+          run-id: 52982224525
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: /tmp/panda-v176-source
       - name: Install Panda code and branded launcher icon
         run: |
           mkdir -p project/app/src/main/java/com/panda/attendance
