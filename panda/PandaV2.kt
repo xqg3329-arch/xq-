@@ -524,7 +524,7 @@ private fun CalendarPage(
  var allowance by remember{mutableStateOf((old?.allowance?:0.0).toString())}
  var allowanceDetails by remember{mutableStateOf(old?.allowanceDetails?:"")}
  var customPay by remember{mutableStateOf((old?.customPay?:0.0).toString())}
- val useCustom=old?.useCustom==true
+ var useCustom by remember{mutableStateOf(old?.useCustom==true)}
  var note by remember{mutableStateOf(old?.note?:"")}
  var error by remember{mutableStateOf("")}
  var duplicateItem by remember{mutableStateOf<LogItem?>(null)}
@@ -543,7 +543,7 @@ private fun CalendarPage(
   Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(1.dp)){Text("本次预计工资",color=MUT,fontSize=10.sp);Text(cash(sum),color=N,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}
    Button(onClick={
-    if(r<0||sh<=0||workHours<0||otHours<0||ov<0||al<0||(useCustom&&(customPay.toDoubleOrNull()==null||customPay.toDoubleOrNull()!!<0)))error="请检查工资、工时和费用"
+    if(workType!="点工")error="包工、短工、工程量及其他费用将在第4项完善，请先选择点工记录"\n    else if(rate.toDoubleOrNull()==null||r<0||standard.toDoubleOrNull()==null||sh<=0||workHours<0||otHours<0||value.toDoubleOrNull()==null||ov<0||allowance.toDoubleOrNull()==null||al<0||(useCustom&&(customPay.toDoubleOrNull()==null||customPay.toDoubleOrNull()!!<0)))error="请检查日薪、标准工时、加班单价和补贴金额"
     else{val candidate=LogItem(date.toString(),project,attendance,workHours,r,sh,otHours,mode,ov,al,note,old?.id?:UUID.randomUUID().toString(),old?.legacyJson?:"",allowanceDetails,if(useCustom)(customPay.toDoubleOrNull()?:0.0)else(old?.customPay?:0.0),useCustom);val duplicate=project.isNotBlank()&&loadLogs(context).any{it.id!=old?.id&&it.date==candidate.date&&it.project.trim()==candidate.project.trim()};if(duplicate)duplicateItem=candidate else onSave(candidate)}
    },colors=ButtonDefaults.buttonColors(containerColor=N),shape=RoundedCornerShape(13.dp),contentPadding=PaddingValues(horizontal=28.dp,vertical=12.dp)){Text("保存记工",fontWeight=FontWeight.Bold)}
   }
@@ -603,7 +603,7 @@ private fun CalendarPage(
    Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){
     Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=8.dp)){
      Row(Modifier.fillMaxWidth().clickable{showAllowance=!showAllowance},verticalAlignment=Alignment.CenterVertically){Text("补贴及其他费用",color=INK,fontWeight=FontWeight.Bold,fontSize=13.sp);Spacer(Modifier.weight(1f));Text(if(al>0)cash(al)else"添加补贴",color=N,fontSize=11.sp);Text(if(showAllowance)" －"else" ＋",color=N,fontWeight=FontWeight.Bold)}
-     if(showAllowance){Spacer(Modifier.height(7.dp));Field("费用金额（元）",allowance){allowance=it};Field("费用说明",allowanceDetails){allowanceDetails=it};if(useCustom)Field("自定义工资（元）",customPay){customPay=it}}
+     if(showAllowance){Spacer(Modifier.height(7.dp));Field("费用金额（元）",allowance){allowance=it};Field("费用说明",allowanceDetails){allowanceDetails=it}}\n     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("自定义当天工资",color=INK,fontWeight=FontWeight.SemiBold,fontSize=12.sp);Text("开启后以手动金额为准，不重复叠加日薪、加班和补贴",color=MUT,fontSize=10.sp)};Switch(checked=useCustom,onCheckedChange={useCustom=it})}\n     if(useCustom)Field("自定义工资（元）",customPay){customPay=it}
     }
    }
    Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){
