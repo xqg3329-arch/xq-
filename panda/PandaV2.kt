@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -103,12 +104,14 @@ private fun saveArchivedProjects(c:Context,items:Set<String>){val a=JSONArray();
  val total=list.sumOf{it.pay};val days=list.groupBy{it.date}.values.sumOf{day->day.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+day.filter{it.workType=="短工"}.sumOf{it.days}};val ot=list.filter{it.workType=="点工"}.sumOf{it.overtimeHours};val extra=list.filter{!it.useCustom}.sumOf{it.allowance}
  BackHandler(enabled = !splash) { if (editing != null || tab == 4) { editing = null; tab = 0 } else if (tab != 0) { tab = 0 } else { val now = System.currentTimeMillis(); if (now - lastBack < 2000L) (context as? Activity)?.finish() else { lastBack = now; Toast.makeText(context, "再按一次退出熊猫记工", Toast.LENGTH_SHORT).show() } } }
  MaterialTheme(colorScheme=lightColorScheme(primary=N,secondary=G,background=BG,surface=Color.White,onSurface=INK)){
+  val baseDensity=LocalDensity.current
+  CompositionLocalProvider(LocalDensity provides baseDensity.copy(density=baseDensity.density*1.06f)) {
   when{
    splash->Splash{ splash=false }
    editing!=null||tab==4->Editor(editing,context,picked,rate.toDoubleOrNull()?:0.0,standard.toDoubleOrNull()?:9.0,otMode,otValue.toDoubleOrNull()?:40.0,selectedProject,{editing=null;tab=0}){item->
     saveProjectRule(context,item);rate=item.dayRate.toString();standard=item.standardHours.toString();otMode=item.overtimeMode;otValue=item.overtimeValue.toString();pref(context).edit().putString("dayRate",rate).putString("standardHours",standard).putString("overtimeMode",otMode).putString("overtimeValue",otValue).putString("lastProject",item.project).apply()
     editing?.let{old->logs.removeAll{it.id==old.id}};logs.add(item);saveLogs(context,logs);month=YearMonth.from(LocalDate.parse(item.date));editing=null;tab=0}
-   else->Scaffold(containerColor=BG,bottomBar={NavigationBar(containerColor=Color.White){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==5,{tab=5},{Icon(Icons.Default.EditCalendar,null)},label={Text("记工")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.BarChart,null)},label={Text("统计")},colors=nav());NavigationBarItem(tab==6,{tab=6},{Icon(Icons.Default.Work,null)},label={Text("项目")},colors=nav());NavigationBarItem(tab==2,{tab=2},{Icon(Icons.Default.Person,null)},label={Text("我的")},colors=nav())}},
+   else->Scaffold(containerColor=BG,bottomBar={NavigationBar(containerColor=Color.White){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.BarChart,null)},label={Text("统计")},colors=nav());NavigationBarItem(tab==2,{tab=2},{Icon(Icons.Default.Person,null)},label={Text("我的")},colors=nav())}},
     floatingActionButton={if(tab!=2 && tab!=3 && tab!=6)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=Color.White){Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){Icon(Icons.Default.Add,"记一笔");Text("记一笔",fontWeight=FontWeight.Bold,fontSize=13.sp)}}}){pad->
      when(tab){
       0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,logs.toList(),total,days,ot,extra,list.sumOf{it.pay}-loadPayments(context).filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}.sumOf{it.amount},hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide},{name->selectedProject=name},{tab=3},{tab=1},{tab=5},{tab=2},{tab=6})
@@ -119,6 +122,7 @@ private fun saveArchivedProjects(c:Context,items:Set<String>){val a=JSONArray();
       else->Settings(Modifier.fillMaxSize().padding(pad),context,logs.toList(),rate,standard,otMode,otValue,hide,{rate=it;pref(context).edit().putString("dayRate",it).apply()},{standard=it;pref(context).edit().putString("standardHours",it).apply()},{otMode=it;pref(context).edit().putString("overtimeMode",it).apply()},{otValue=it;pref(context).edit().putString("overtimeValue",it).apply()},{hide=!hide},{oldName,newName->logs.indices.forEach{i->if(logs[i].project==oldName)logs[i]=logs[i].copy(project=newName)};saveLogs(context,logs);val ps=loadPayments(context).map{if(it.project==oldName)it.copy(project=newName)else it};savePayments(context,ps)}){restored->logs.clear();logs.addAll(restored);rate=pref(context).getString("dayRate","300")?:"300";standard=pref(context).getString("standardHours","9")?:"9";otMode=pref(context).getString("overtimeMode","固定单价")?:"固定单价";otValue=pref(context).getString("overtimeValue","40")?:"40"}
      }
     }
+  }
   }
  }
 }
@@ -193,10 +197,11 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
         val date=month.atDay(day);val dayItems=byDate[date.toString()].orEmpty()
         val workUnits=dayItems.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+dayItems.filter{it.workType=="短工"}.sumOf{it.days}
         val overtime=dayItems.sumOf{it.overtimeHours}
-        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(dayItems.isNotEmpty())B else BG).clickable{onPick(date,dayItems.firstOrNull())}.padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-         Text("$day",color=if(date==LocalDate.now())N else INK,fontWeight=if(date==LocalDate.now())FontWeight.ExtraBold else FontWeight.Medium,fontSize=13.sp)
-         if(workUnits>0.0)Text(if(workUnits%1.0==0.0)"${workUnits.toInt()}工" else String.format(Locale.CHINA,"%.1f工",workUnits),fontSize=8.sp,color=GREEN,maxLines=1,fontWeight=FontWeight.Bold)
-         if(overtime>0.0)Text("加班"+String.format(Locale.CHINA,"%.1f小时",overtime),fontSize=9.sp,color=Color(0xFFE58A24),maxLines=1,fontWeight=FontWeight.ExtraBold)
+        val dayColor=when{dayItems.any{it.workType=="点工"&&it.attendance=="一个工"}->Color(0xFF2878C7);dayItems.any{it.workType=="点工"&&(it.attendance=="半天"||it.attendance=="选小时")}||dayItems.any{it.workType=="短工"||it.workType=="工程量"}->Color(0xFF7657B8);dayItems.any{it.attendance=="休息"}->Color(0xFF278A78);else->Color(0xFF2878C7)}
+        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(dayItems.isNotEmpty())dayColor else BG).clickable{onPick(date,dayItems.firstOrNull())}.padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+         Text("$day",color=if(dayItems.isNotEmpty())Color.White else if(date==LocalDate.now())N else INK,fontWeight=FontWeight.ExtraBold,fontSize=13.sp)
+         if(workUnits>0.0)Text(if(workUnits%1.0==0.0)"${workUnits.toInt()}工" else String.format(Locale.CHINA,"%.1f工",workUnits),fontSize=8.sp,color=Color.White,maxLines=1,fontWeight=FontWeight.ExtraBold)
+         if(overtime>0.0)Text("加班"+String.format(Locale.CHINA,"%.1f小时",overtime),fontSize=9.sp,color=Color(0xFFFFE3A8),maxLines=1,fontWeight=FontWeight.ExtraBold)
         }
        }
       }
