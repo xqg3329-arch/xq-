@@ -585,13 +585,19 @@ private fun CalendarPage(
       }
       if(attendance=="选小时"){Text("工作时长：$workHours 小时",color=MUT,fontSize=11.sp);HourScroll(workHours){workHours=it}}
      }else{
-      Text(when(workType){"包工"->"包工记录";"短工"->"短工记录";"工程量"->"工程量记录";else->"其他费用记录"},color=INK,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
-      Text("该类型的独立计价与保存字段需要同步扩展数据模型，本轮先完成紧凑布局，不将点工工资冒充为该类型金额。",color=MUT,fontSize=10.sp)
+      Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+       Text(when(workType){"包工"->"包工内容";"短工"->"短工时长";"工程量"->"工程量明细";else->"费用明细"},color=INK,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+       Spacer(Modifier.weight(1f))
+       Text("按实际项目填写",color=MUT,fontSize=10.sp)
+      }
+      Text("该工种的独立计价字段正在接入；此处暂不显示点工日薪，避免不同计价方式混淆。",color=MUT,fontSize=10.sp)
      }
-     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-      Column(Modifier.weight(1f)){Field("日工资（元）",rate){rate=it}}
-      Column(Modifier.weight(1f)){Field("标准工时",standard){standard=it}}
-     }
+     if(workType=="点工"){
+      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+       Column(Modifier.weight(1f)){Field("日工资（元）",rate){rate=it}}
+       Column(Modifier.weight(1f)){Field("标准工时",standard){standard=it}}
+      }
+     }}
     }
    }
    Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){
