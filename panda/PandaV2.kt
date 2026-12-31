@@ -66,7 +66,7 @@ private data class LogItem(val date:String,val project:String,val attendance:Str
  val days get()=when(workType){"短工"->quantity;"点工"->when(attendance){"一个工"->1.0;"半天"->0.5;"选小时"->if(standardHours>0)workHours/standardHours else 0.0;else->0.0};else->0.0}
  val base get()=if(workType!="点工")0.0 else when(attendance){"一个工"->dayRate;"半天"->dayRate/2;"选小时"->if(standardHours>0)dayRate/standardHours*workHours else 0.0;else->0.0}
  val otPay get()=if(workType!="点工")0.0 else if(overtimeMode=="倍率")(if(standardHours>0)dayRate/standardHours else 0.0)*overtimeValue*overtimeHours else overtimeValue*overtimeHours
- val pay get()=when(workType){"包工","其他费用"->fixedAmount;"短工","工程量"->quantity*unitPrice;else->if(useCustom)customPay else base+otPay+allowance}
+ val pay get()=if(useCustom)customPay else when(workType){"包工","其他费用"->fixedAmount+allowance;"短工","工程量"->quantity*unitPrice+allowance;else->base+otPay+allowance}
 }
 private fun loadLogs(c:Context):List<LogItem>{
  val raw=pref(c).getString("entries","[]")?:"[]"
@@ -96,7 +96,7 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
  var otMode by remember{mutableStateOf(pref(context).getString("overtimeMode","固定单价")?:"固定单价")}
  var otValue by remember{mutableStateOf(pref(context).getString("overtimeValue","40")?:"40")}
  val list=logs.filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}
- val total=list.sumOf{it.pay};val days=list.groupBy{it.date}.values.sumOf{day->day.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+day.filter{it.workType=="短工"}.sumOf{it.days}};val ot=list.filter{it.workType=="点工"}.sumOf{it.overtimeHours};val extra=list.filter{it.workType=="点工"}.sumOf{it.allowance}
+ val total=list.sumOf{it.pay};val days=list.groupBy{it.date}.values.sumOf{day->day.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+day.filter{it.workType=="短工"}.sumOf{it.days}};val ot=list.filter{it.workType=="点工"}.sumOf{it.overtimeHours};val extra=list.filter{!it.useCustom}.sumOf{it.allowance}
  BackHandler(enabled = !splash) { if (editing != null || tab == 4) { editing = null; tab = 0 } else if (tab != 0) { tab = 0 } else { val now = System.currentTimeMillis(); if (now - lastBack < 2000L) (context as? Activity)?.finish() else { lastBack = now; Toast.makeText(context, "再按一次退出熊猫记工", Toast.LENGTH_SHORT).show() } } }
  MaterialTheme(colorScheme=lightColorScheme(primary=N,secondary=G,background=BG,surface=Color.White,onSurface=INK)){
   when{
@@ -250,7 +250,7 @@ private fun ProjectsScreen(modifier:Modifier,context:Context,logs:List<LogItem>,
   if(names.isEmpty())item{Card(colors=CardDefaults.cardColors(containerColor=Color.White)){Column(Modifier.fillMaxWidth().padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally){Text("还没有项目",color=INK,fontWeight=FontWeight.Bold);Text("新增一条记工后，项目会自动显示在这里。",color=MUT,fontSize=12.sp)}}}
   else names.forEach{name->
    val rows=logs.filter{it.project==name};val earned=rows.sumOf{it.pay};val currentRows=rows.filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==YearMonth.now()}.getOrDefault(false)};val rule=rules[name]
-   item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){Row(verticalAlignment=Alignment.CenterVertically){Text(name,Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold,fontSize=15.sp);Text("${rows.size} 笔记录",color=MUT,fontSize=11.sp)};Text("累计应得  "+cash(earned),color=N,fontWeight=FontWeight.Bold,fontSize=17.sp);Text("本月工时 %.1f 小时 · 本月工资 ".format(currentRows.filter{it.workType=="点工"}.sumOf{it.workHours})+cash(currentRows.sumOf{it.pay}),color=MUT,fontSize=11.sp);Text(if(rule!=null)"日薪 ${cash(rule.dayRate)} · 标准工时 ${rule.standardHours} 小时"else"尚未设置独立工资规则",color=MUT,fontSize=11.sp);Divider(color=BG);Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("出勤 %.1f 天".format(rows.sumOf{it.days}),color=MUT,fontSize=10.sp);Text("加班 %.1f 小时".format(rows.sumOf{it.overtimeHours}),color=MUT,fontSize=10.sp);Text("补贴 "+cash(rows.sumOf{it.allowance}),color=MUT,fontSize=10.sp)};Text("最近记工："+(rows.maxByOrNull{it.date}?.date ?: "暂无记录"),color=MUT,fontSize=10.sp)}}}
+   item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){Row(verticalAlignment=Alignment.CenterVertically){Text(name,Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold,fontSize=15.sp);Text("${rows.size} 笔记录",color=MUT,fontSize=11.sp)};Text("累计应得  "+cash(earned),color=N,fontWeight=FontWeight.Bold,fontSize=17.sp);Text("本月工时 %.1f 小时 · 本月工资 ".format(currentRows.filter{it.workType=="点工"}.sumOf{it.workHours})+cash(currentRows.sumOf{it.pay}),color=MUT,fontSize=11.sp);Text(if(rule!=null)"日薪 ${cash(rule.dayRate)} · 标准工时 ${rule.standardHours} 小时"else"尚未设置独立工资规则",color=MUT,fontSize=11.sp);Divider(color=BG);Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("出勤 %.1f 天".format(rows.sumOf{it.days}),color=MUT,fontSize=10.sp);Text("加班 %.1f 小时".format(rows.sumOf{it.overtimeHours}),color=MUT,fontSize=10.sp);Text("补贴 "+cash(rows.filter{!it.useCustom}.sumOf{it.allowance}),color=MUT,fontSize=10.sp)};Text("最近记工："+(rows.maxByOrNull{it.date}?.date ?: "暂无记录"),color=MUT,fontSize=10.sp)}}}
   }
  }
 }
@@ -441,7 +441,7 @@ private fun CalendarPage(
   }
   val projectNames=listOf("全部项目")+scopedItems.map{it.project}.filter{it.isNotBlank()}.distinct().sorted()
   val filtered=if(selected=="全部项目")scopedItems else scopedItems.filter{it.project==selected}
-  val custom=filtered.filter{it.workType=="点工"&&it.useCustom}.sumOf{it.customPay};val regular=filtered.filter{it.workType=="点工"&&!it.useCustom};val base=regular.sumOf{it.base};val overtime=regular.sumOf{it.otPay};val extra=regular.sumOf{it.allowance};val total=filtered.sumOf{it.pay};val days=filtered.groupBy{it.date}.values.sumOf{day->day.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+day.filter{it.workType=="短工"}.sumOf{it.days}};val workHours=filtered.filter{it.workType=="点工"}.sumOf{it.workHours};val ot=filtered.filter{it.workType=="点工"}.sumOf{it.overtimeHours}
+  val custom=filtered.filter{it.useCustom}.sumOf{it.customPay};val regular=filtered.filter{it.workType=="点工"&&!it.useCustom};val base=regular.sumOf{it.base};val overtime=regular.sumOf{it.otPay};val extra=filtered.filter{!it.useCustom}.sumOf{it.allowance};val total=filtered.sumOf{it.pay};val days=filtered.groupBy{it.date}.values.sumOf{day->day.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+day.filter{it.workType=="短工"}.sumOf{it.days}};val workHours=filtered.filter{it.workType=="点工"}.sumOf{it.workHours};val ot=filtered.filter{it.workType=="点工"}.sumOf{it.overtimeHours}
   val periodLabel=when(scope){"本年"->month.year.toString()+"年";"上月"->month.minusMonths(1).format(DateTimeFormatter.ofPattern("yyyy年M月")); "自定义"->rangeStart.format(DateTimeFormatter.ofPattern("yyyy年M月d日"))+" 至 "+rangeEnd.format(DateTimeFormatter.ofPattern("yyyy年M月d日"));else->month.format(DateTimeFormatter.ofPattern("yyyy年M月"))}
   LazyColumn(modifier.padding(horizontal=15.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=14.dp,bottom=90.dp)){
    item{PageHeading("工资统计","收入构成、出勤情况与工资变化一目了然")}
@@ -559,14 +559,16 @@ private fun CalendarPage(
  val qty=quantity.toDoubleOrNull()?:0.0
  val price=unitPrice.toDoubleOrNull()?:0.0
  val fixed=fixedAmount.toDoubleOrNull()?:0.0
- val sum=when(workType){"包工","其他费用"->fixed;"短工","工程量"->qty*price;else->if(useCustom)customPay.toDoubleOrNull()?:0.0 else base+otPay+al}
+ val sum=if(useCustom)(customPay.toDoubleOrNull()?:0.0)else when(workType){"包工","其他费用"->fixed+al;"短工","工程量"->qty*price+al;else->base+otPay+al}
  Scaffold(containerColor=BG,topBar={TopAppBar(title={Text(if(old==null)"新增记工"else"修改记工",color=Color.White,fontWeight=FontWeight.Bold,fontSize=18.sp)},navigationIcon={TextButton(onClick=onBack){Text("取消",color=GL)}},colors=TopAppBarDefaults.topAppBarColors(containerColor=N))},bottomBar={
   Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(1.dp)){Text("本次预计工资",color=MUT,fontSize=10.sp);Text(cash(sum),color=N,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}
    Button(onClick={
     error=""
     if(project.isBlank())error="请填写工作项目"
-    else if(workType=="点工"&&(rate.toDoubleOrNull()==null||r<0||standard.toDoubleOrNull()==null||sh<=0||workHours<0||otHours<0||value.toDoubleOrNull()==null||ov<0||allowance.toDoubleOrNull()==null||al<0||(useCustom&&(customPay.toDoubleOrNull()==null||customPay.toDoubleOrNull()!!<0))))error="请检查日薪、标准工时、加班单价和补贴金额"
+    else if(allowance.toDoubleOrNull()==null||al<0)error="请输入有效的补贴金额"
+    else if(useCustom&&(customPay.toDoubleOrNull()==null||customPay.toDoubleOrNull()!!<0))error="请输入有效的自定义工资"
+    else if(workType=="点工"&&(rate.toDoubleOrNull()==null||r<0||standard.toDoubleOrNull()==null||sh<=0||workHours<0||otHours<0||value.toDoubleOrNull()==null||ov<0))error="请检查日薪、标准工时和加班单价"
     else if(workType=="包工"||workType=="其他费用"){if(fixedAmount.toDoubleOrNull()==null||fixed<0)error="请输入有效的结算金额"}
     else if(workType=="短工"||workType=="工程量"){if(quantity.toDoubleOrNull()==null||qty<=0||unitPrice.toDoubleOrNull()==null||price<0)error="请输入有效的数量和单价"}
     if(error.isBlank()){val candidate=LogItem(date.toString(),project,attendance,workHours,r,sh,otHours,mode,ov,al,note,old?.id?:UUID.randomUUID().toString(),old?.legacyJson?:"",allowanceDetails,if(useCustom)(customPay.toDoubleOrNull()?:0.0)else(old?.customPay?:0.0),useCustom,workType,qty,unit,price,fixed);val duplicate=project.isNotBlank()&&loadLogs(context).any{it.id!=old?.id&&it.date==candidate.date&&it.project.trim()==candidate.project.trim()};if(duplicate)duplicateItem=candidate else onSave(candidate)}
