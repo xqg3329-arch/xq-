@@ -198,7 +198,7 @@ private fun Home(
 ){
  val today=LocalDate.now()
  val projectNames=allItems.map{it.project}.filter{it.isNotBlank()}.distinct()
- val currentProject=projectNames.firstOrNull()?: "请选择项目"
+ var currentProject by remember(projectNames){mutableStateOf(projectNames.firstOrNull()?: "请选择项目")}
  var wageExpanded by remember{mutableStateOf(true)}
  LazyColumn(modifier.padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(top=8.dp,bottom=92.dp)){
   item{Row(Modifier.fillMaxWidth().padding(horizontal=3.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
@@ -208,7 +208,7 @@ private fun Home(
   }}
   item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){Column(Modifier.fillMaxWidth().padding(horizontal=13.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
    Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("当前班组 / 项目",color=MUT,fontSize=10.sp);Text(currentProject,color=INK,fontSize=14.sp,fontWeight=FontWeight.Bold)};TextButton(onClick=onSettings){Text("切换 / 管理  ›",color=N,fontSize=11.sp)}}
-   if(projectNames.isNotEmpty())LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){items(projectNames.take(8)){name->Box(Modifier.clip(RoundedCornerShape(18.dp)).background(if(name==currentProject)B else BG).padding(horizontal=10.dp,vertical=6.dp)){Text(name,color=if(name==currentProject)N else MUT,fontSize=10.sp)}}}
+   if(projectNames.isNotEmpty())LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){items(projectNames.take(8)){name->Box(Modifier.clip(RoundedCornerShape(18.dp)).background(if(name==currentProject)B else BG).clickable{currentProject=name}.padding(horizontal=10.dp,vertical=7.dp)){Text(name,color=if(name==currentProject)N else MUT,fontSize=10.sp,fontWeight=if(name==currentProject)FontWeight.Bold else FontWeight.Normal)}}}
   }}}
   item{Card(colors=CardDefaults.cardColors(containerColor=N),shape=RoundedCornerShape(17.dp),elevation=CardDefaults.cardElevation(1.dp)){Column(Modifier.fillMaxWidth().clickable{wageExpanded=!wageExpanded}.padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月"))+" · 应得工资",color=Color(0xFFD8E9FF),fontSize=11.sp);Text(if(hide)"¥ ••••••"else cash(total),color=Color.White,fontSize=27.sp,fontWeight=FontWeight.ExtraBold)};Column(horizontalAlignment=Alignment.End){Text("待结算",color=Color(0xFFD8E9FF),fontSize=10.sp);Text(if(hide)"¥••••"else cash(pending),color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold);Text(if(wageExpanded)"收起详情⌃"else"展开详情⌄",color=Color(0xFFD8E9FF),fontSize=10.sp)}}
