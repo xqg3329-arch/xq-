@@ -105,7 +105,7 @@ private fun saveArchivedProjects(c:Context,items:Set<String>){val a=JSONArray();
  BackHandler(enabled = !splash) { if (editing != null || tab == 4) { editing = null; tab = 0 } else if (tab != 0) { tab = 0 } else { val now = System.currentTimeMillis(); if (now - lastBack < 2000L) (context as? Activity)?.finish() else { lastBack = now; Toast.makeText(context, "再按一次退出熊猫记工", Toast.LENGTH_SHORT).show() } } }
  MaterialTheme(colorScheme=lightColorScheme(primary=N,secondary=G,background=BG,surface=Color.White,onSurface=INK)){
   val baseDensity=LocalDensity.current
-  CompositionLocalProvider(LocalDensity provides baseDensity.copy(density=baseDensity.density*1.06f)) {
+  CompositionLocalProvider(LocalDensity provides Density(baseDensity.density*1.06f,baseDensity.fontScale)) {
   when{
    splash->Splash{ splash=false }
    editing!=null||tab==4->Editor(editing,context,picked,rate.toDoubleOrNull()?:0.0,standard.toDoubleOrNull()?:9.0,otMode,otValue.toDoubleOrNull()?:40.0,selectedProject,{editing=null;tab=0}){item->
