@@ -67,7 +67,7 @@ private data class LogItem(val date:String,val project:String,val attendance:Str
  val days get()=when(workType){"短工"->quantity;"点工"->when(attendance){"一个工"->1.0;"半天"->0.5;"选小时"->if(standardHours>0)workHours/standardHours else 0.0;else->0.0};else->0.0}
  val countedHours get()=if(workType!="点工")0.0 else when(attendance){"一个工"->standardHours;"半天"->standardHours/2.0;"选小时"->workHours;else->0.0}
  val base get()=if(workType!="点工")0.0 else when(attendance){"一个工"->dayRate;"半天"->dayRate/2;"选小时"->if(standardHours>0)dayRate/standardHours*workHours else 0.0;else->0.0}
- val otPay get()=if(workType!="点工")0.0 else when{ overtimeMode=="倍率"->(if(standardHours>0)dayRate/standardHours else 0.0)*overtimeValue*overtimeHours; overtimeMode.startsWith("换算")->(if(standardHours>0)dayRate/(if(overtimeMode=="换算标准")standardHours else overtimeMode.removePrefix("换算").toDoubleOrNull()?:standardHours) else 0.0)*overtimeHours; else->overtimeValue*overtimeHours }
+ val otPay get()=if(workType!="点工")0.0 else when{ overtimeMode=="默认单价"->(if(standardHours>0)dayRate/standardHours else 0.0)*overtimeHours; overtimeMode=="倍率"->(if(standardHours>0)dayRate/standardHours else 0.0)*overtimeValue*overtimeHours; overtimeMode.startsWith("换算")->(if(standardHours>0)dayRate/(if(overtimeMode=="换算标准")standardHours else overtimeMode.removePrefix("换算").toDoubleOrNull()?:standardHours) else 0.0)*overtimeHours; else->overtimeValue*overtimeHours }
  val pay get()=if(useCustom)customPay else when(workType){"包工","其他费用"->fixedAmount+allowance;"短工","工程量"->quantity*unitPrice+allowance;else->base+otPay+allowance}
 }
 private fun loadLogs(c:Context):List<LogItem>{
@@ -106,10 +106,10 @@ private fun saveArchivedProjects(c:Context,items:Set<String>){val a=JSONArray();
   when{
    splash->Splash{ splash=false }
    editing!=null||tab==4->Editor(editing,context,picked,rate.toDoubleOrNull()?:0.0,standard.toDoubleOrNull()?:9.0,otMode,otValue.toDoubleOrNull()?:40.0,selectedProject,{editing=null;tab=0}){item->
-    if(editing==null)saveProjectRule(context,item)
+    saveProjectRule(context,item);rate=item.dayRate.toString();standard=item.standardHours.toString();otMode=item.overtimeMode;otValue=item.overtimeValue.toString();pref(context).edit().putString("dayRate",rate).putString("standardHours",standard).putString("overtimeMode",otMode).putString("overtimeValue",otValue).putString("lastProject",item.project).apply()
     editing?.let{old->logs.removeAll{it.id==old.id}};logs.add(item);saveLogs(context,logs);month=YearMonth.from(LocalDate.parse(item.date));editing=null;tab=0}
    else->Scaffold(containerColor=BG,bottomBar={NavigationBar(containerColor=Color.White){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==5,{tab=5},{Icon(Icons.Default.EditCalendar,null)},label={Text("记工")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.BarChart,null)},label={Text("统计")},colors=nav());NavigationBarItem(tab==6,{tab=6},{Icon(Icons.Default.Work,null)},label={Text("项目")},colors=nav());NavigationBarItem(tab==2,{tab=2},{Icon(Icons.Default.Person,null)},label={Text("我的")},colors=nav())}},
-    floatingActionButton={if(tab!=2 && tab!=3 && tab!=6)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Icon(Icons.Default.Add,"新增记工")}}){pad->
+    floatingActionButton={if(tab!=2 && tab!=3 && tab!=6)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){Icon(Icons.Default.Add,"记一笔");Text("记一笔",fontWeight=FontWeight.Bold,fontSize=13.sp)}}}){pad->
      when(tab){
       0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,logs.toList(),total,days,ot,extra,list.sumOf{it.pay}-loadPayments(context).filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}.sumOf{it.amount},hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide},{name->selectedProject=name},{tab=3},{tab=1},{tab=5},{tab=2},{tab=6})
       5->RecordsScreen(Modifier.fillMaxSize().padding(pad),month,{month=it},logs.toList(),hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)})
@@ -196,7 +196,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(dayItems.isNotEmpty())B else BG).clickable{onPick(date,dayItems.firstOrNull())}.padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
          Text("$day",color=if(date==LocalDate.now())N else INK,fontWeight=if(date==LocalDate.now())FontWeight.ExtraBold else FontWeight.Medium,fontSize=13.sp)
          if(workUnits>0.0)Text(if(workUnits%1.0==0.0)"${workUnits.toInt()}工" else String.format(Locale.CHINA,"%.1f工",workUnits),fontSize=8.sp,color=GREEN,maxLines=1,fontWeight=FontWeight.Bold)
-         if(overtime>0.0)Text(String.format(Locale.CHINA,"%.1fh",overtime),fontSize=8.sp,color=Color(0xFFE58A24),maxLines=1,fontWeight=FontWeight.Bold)
+         if(overtime>0.0)Text(String.format(Locale.CHINA,"%.1f小时",overtime),fontSize=8.sp,color=Color(0xFFE58A24),maxLines=1,fontWeight=FontWeight.Bold)
         }
        }
       }
@@ -543,7 +543,7 @@ private fun CalendarPage(
 @Composable private fun Editor(old:LogItem?,context:Context,initialDate:LocalDate,initialRate:Double,initialStandard:Double,defaultMode:String,defaultValue:Double,initialProject:String,onBack:()->Unit,onSave:(LogItem)->Unit){
  var date by remember{mutableStateOf(runCatching{LocalDate.parse(old?.date?:initialDate.toString())}.getOrDefault(initialDate))}
  var month by remember{mutableStateOf(YearMonth.from(date))}
- var project by remember{mutableStateOf(old?.project?:initialProject)}
+ var project by remember{mutableStateOf(old?.project?:pref(context).getString("lastProject",initialProject)?.takeIf{!it.isNullOrBlank()}?:initialProject)}
  var workType by remember{mutableStateOf(old?.workType?:"点工")}
  var quantity by remember{mutableStateOf((old?.quantity?:1.0).toString())}
  var unit by remember{mutableStateOf(old?.unit?:"项")}
@@ -554,8 +554,11 @@ private fun CalendarPage(
  var rate by remember{mutableStateOf((old?.dayRate?:initialRate).toString())}
  var standard by remember{mutableStateOf((old?.standardHours?:initialStandard).toString())}
  var otHours by remember{mutableDoubleStateOf(old?.overtimeHours?:0.0)}
- var mode by remember{mutableStateOf(old?.overtimeMode?:defaultMode)}
- var value by remember{mutableStateOf((old?.overtimeValue?:defaultValue).toString())}
+ var mode by remember{mutableStateOf(old?.overtimeMode?:"默认单价")}
+ var value by remember{mutableStateOf((old?.overtimeValue?:((initialRate/initialStandard.coerceAtLeast(0.1)))).toString())}
+ var showOtSettings by remember{mutableStateOf(false)}
+ var otSettingInput by remember{mutableStateOf(value)}
+ var projectMenu by remember{mutableStateOf(false)}
  var allowance by remember{mutableStateOf((old?.allowance?:0.0).toString())}
  var allowanceDetails by remember{mutableStateOf(old?.allowanceDetails?:"")}
  var customPay by remember{mutableStateOf((old?.customPay?:0.0).toString())}
@@ -572,7 +575,7 @@ private fun CalendarPage(
  val ov=value.toDoubleOrNull()?:0.0
  val al=allowance.toDoubleOrNull()?:0.0
  val base=when(attendance){"一个工"->r;"半天"->r/2;"选小时"->if(sh>0)r/sh*workHours else 0.0;else->0.0}
- val divisor=when{mode=="换算标准"->sh;mode.startsWith("换算")->mode.removePrefix("换算").toDoubleOrNull()?:sh;else->0.0};val otPay=when{mode=="倍率"->(if(sh>0)r/sh else 0.0)*ov*otHours;mode.startsWith("换算")->(if(divisor>0)r/divisor else 0.0)*otHours;else->ov*otHours}
+ val divisor=when{mode=="换算标准"->sh;mode.startsWith("换算")->mode.removePrefix("换算").toDoubleOrNull()?:sh;else->0.0};val otPay=when{mode=="默认单价"->(if(sh>0)r/sh else 0.0)*otHours;mode=="倍率"->(if(sh>0)r/sh else 0.0)*ov*otHours;mode.startsWith("换算")->(if(divisor>0)r/divisor else 0.0)*otHours;else->ov*otHours}
  val qty=quantity.toDoubleOrNull()?:0.0
  val price=unitPrice.toDoubleOrNull()?:0.0
  val fixed=fixedAmount.toDoubleOrNull()?:0.0
@@ -582,13 +585,12 @@ private fun CalendarPage(
    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(1.dp)){Text("本次预计工资",color=MUT,fontSize=10.sp);Text(cash(sum),color=N,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}
    Button(onClick={
     error=""
-    if(project.isBlank())error="请填写工作项目"
-    else if(allowance.toDoubleOrNull()==null||!al.isFinite()||al<0)error="请输入有效的补贴金额"
+    if(allowance.toDoubleOrNull()==null||!al.isFinite()||al<0)error="请输入有效的补贴金额"
     else if(useCustom&&(customPay.toDoubleOrNull()==null||!(customPay.toDoubleOrNull()!!).isFinite()||customPay.toDoubleOrNull()!!<0))error="请输入有效的自定义工资"
     else if(workType=="点工"&&(rate.toDoubleOrNull()==null||!r.isFinite()||r<0||standard.toDoubleOrNull()==null||!sh.isFinite()||sh<=0||workHours<0||!workHours.isFinite()||(attendance=="选小时"&&workHours<=0)||workHours>24||otHours<0||!otHours.isFinite()||otHours>24||value.toDoubleOrNull()==null||!ov.isFinite()||ov<0))error="请检查日薪、标准工时和加班单价"
     else if(workType=="包工"||workType=="其他费用"){if(fixedAmount.toDoubleOrNull()==null||!fixed.isFinite()||fixed<0)error="请输入有效的结算金额"}
     else if(workType=="短工"||workType=="工程量"){if(quantity.toDoubleOrNull()==null||!qty.isFinite()||qty<=0||unitPrice.toDoubleOrNull()==null||!price.isFinite()||price<0)error="请输入有效的数量和单价" else if(workType=="工程量"&&unit.isBlank())error="请填写工程量计量单位"}
-    if(error.isBlank()){val candidate=LogItem(date.toString(),project,attendance,workHours,r,sh,otHours,mode,ov,al,note,old?.id?:UUID.randomUUID().toString(),old?.legacyJson?:"",allowanceDetails,if(useCustom)(customPay.toDoubleOrNull()?:0.0)else(old?.customPay?:0.0),useCustom,workType,qty,unit,price,fixed);val duplicate=project.isNotBlank()&&loadLogs(context).any{it.id!=old?.id&&it.date==candidate.date&&it.project.trim()==candidate.project.trim()};if(duplicate)duplicateItem=candidate else onSave(candidate)}
+    if(error.isBlank()){val projectName=project.trim().ifBlank{"未知项目"};val candidate=LogItem(date.toString(),projectName,attendance,workHours,r,sh,otHours,mode,ov,al,note,old?.id?:UUID.randomUUID().toString(),old?.legacyJson?:"",allowanceDetails,if(useCustom)(customPay.toDoubleOrNull()?:0.0)else(old?.customPay?:0.0),useCustom,workType,qty,unit,price,fixed);val duplicate=loadLogs(context).any{it.id!=old?.id&&it.date==candidate.date&&it.project.trim()==candidate.project.trim()};if(duplicate)duplicateItem=candidate else onSave(candidate)}
    },colors=ButtonDefaults.buttonColors(containerColor=N),shape=RoundedCornerShape(13.dp),contentPadding=PaddingValues(horizontal=28.dp,vertical=12.dp)){Text("保存记工",fontWeight=FontWeight.Bold)}
   }
  }){pad->
@@ -610,9 +612,9 @@ private fun CalendarPage(
    }
    Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){
     Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=9.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-     Row(verticalAlignment=Alignment.CenterVertically){Text("工作项目",color=INK,fontWeight=FontWeight.Bold,fontSize=13.sp);Spacer(Modifier.weight(1f));Text("选择项目",color=MUT,fontSize=10.sp)}
+     Row(verticalAlignment=Alignment.CenterVertically){Text("工作项目",color=INK,fontWeight=FontWeight.Bold,fontSize=12.sp);Spacer(Modifier.weight(1f));Text("首次填写后自动记住，可切换项目",color=MUT,fontSize=9.sp)}
      if(savedProjects.isNotEmpty())LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){items(savedProjects.keys.sorted()){name->val active=project==name;Box(Modifier.clip(RoundedCornerShape(18.dp)).background(if(active)N else Color(0xFFF0F5FC)).clickable{project=name;savedProjects[name]?.let{rule->rate=rule.dayRate.toString();standard=rule.standardHours.toString();mode=rule.overtimeMode;value=rule.overtimeValue.toString()}}.padding(horizontal=11.dp,vertical=7.dp)){Text(name,color=if(active)Color.White else N,fontSize=11.sp,fontWeight=FontWeight.SemiBold)}}}
-     Field("项目名称",project){v->project=v;if(old==null)loadProjectRule(context,v)?.let{rule->rate=rule.dayRate.toString();standard=rule.standardHours.toString();mode=rule.overtimeMode;value=rule.overtimeValue.toString()}}
+     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){Box(Modifier.weight(1f)){OutlinedTextField(project,{v->project=v;if(old==null)loadProjectRule(context,v)?.let{rule->rate=rule.dayRate.toString();standard=rule.standardHours.toString();mode=rule.overtimeMode;value=rule.overtimeValue.toString()}},modifier=Modifier.fillMaxWidth(),label={Text("项目名称（可不填）")},singleLine=true,shape=RoundedCornerShape(11.dp));DropdownMenu(expanded=projectMenu,onDismissRequest={projectMenu=false}){savedProjects.keys.sorted().forEach{name->DropdownMenuItem(text={Text(name)},onClick={project=name;projectMenu=false;savedProjects[name]?.let{rule->rate=rule.dayRate.toString();standard=rule.standardHours.toString();mode=rule.overtimeMode;value=rule.overtimeValue.toString()}})}}};IconButton(onClick={projectMenu=true}){Icon(Icons.Default.ArrowDropDown,"选择已有项目",tint=N)}}
     }
    }
    Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){
@@ -646,8 +648,8 @@ private fun CalendarPage(
    }
    Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){
     Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=8.dp)){
-     Row(Modifier.fillMaxWidth().clickable{showOvertime=!showOvertime},verticalAlignment=Alignment.CenterVertically){Text("加班",color=INK,fontWeight=FontWeight.Bold,fontSize=13.sp);Spacer(Modifier.weight(1f));Text(if(otHours>0)"$otHours 小时"else"添加加班",color=N,fontSize=11.sp);Text(if(showOvertime)" －"else" ＋",color=N,fontWeight=FontWeight.Bold)}
-     if(showOvertime){Spacer(Modifier.height(7.dp));Text("加班时长 · $otHours 小时",color=MUT,fontSize=11.sp);HourScroll(otHours,true){otHours=it};Choice(listOf("固定单价","倍率"),if(mode.startsWith("换算"))"倍率" else mode){mode=if(it=="倍率")"换算标准" else it};if(mode.startsWith("换算")){Choice(listOf("3小时/1工","6小时/1工","9小时/1工"),when(mode){"换算3"->"3小时/1工";"换算6"->"6小时/1工";"换算9"->"9小时/1工";else->"标准工时"}){mode="换算"+it.substringBefore("小时").ifBlank{"标准"}};val divisor=when(mode){"换算3"->3.0;"换算6"->6.0;"换算9"->9.0;else->sh};OutlinedTextField(value=String.format(Locale.CHINA,"%.2f",if(divisor>0)r/divisor else 0.0),onValueChange={},readOnly=true,modifier=Modifier.fillMaxWidth(),label={Text("换算后加班单价（元/小时）")},singleLine=true,shape=RoundedCornerShape(11.dp));Text("换算公式：日工资 ÷ 对应上班时间",color=MUT,fontSize=10.sp)}else Field("加班单价（元/小时）",value){value=it}}
+     Row(Modifier.fillMaxWidth().clickable{showOvertime=!showOvertime},verticalAlignment=Alignment.CenterVertically){Text("加班",color=INK,fontWeight=FontWeight.Bold,fontSize=13.sp);Spacer(Modifier.weight(1f));Text(if(otHours>0)"$otHours 小时"else"加班设置",color=N,fontSize=11.sp);Text(if(showOvertime)" －"else" ＋",color=N,fontWeight=FontWeight.Bold)}
+     if(showOvertime){Spacer(Modifier.height(7.dp));Text("常用加班时长（小时）",color=MUT,fontSize=10.sp);OvertimeScroll(otHours){otHours=it};Row(verticalAlignment=Alignment.CenterVertically){Text("加班单价：",color=MUT,fontSize=11.sp);Text(cash(if(mode=="默认单价"&&sh>0)r/sh else ov)+"/小时",color=N,fontSize=12.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));TextButton(onClick={otSettingInput=value;showOtSettings=true}){Text("加班设置",fontSize=11.sp)}}}
     }
    }
    Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){
@@ -671,3 +673,4 @@ private fun CalendarPage(
  if(showOtSettings)AlertDialog(onDismissRequest={showOtSettings=false},title={Text("加班设置")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("默认单价按日工资 ÷ 标准工时自动计算。",color=MUT,fontSize=12.sp);OutlinedTextField(otSettingInput,{otSettingInput=it},modifier=Modifier.fillMaxWidth(),label={Text("自定义加班金额（元/小时）")},singleLine=true,shape=RoundedCornerShape(10.dp));Text("当前默认单价：${cash(if(sh>0)r/sh else 0.0)}/小时",color=MUT,fontSize=11.sp)}},confirmButton={TextButton(onClick={val custom=otSettingInput.toDoubleOrNull();if(custom!=null&&custom>=0&&custom.isFinite()){value=custom.toString();mode="固定单价";showOtSettings=false}}){Text("保存自定义金额")}},dismissButton={Row{TextButton(onClick={mode="默认单价";showOtSettings=false}){Text("恢复默认")};TextButton(onClick={showOtSettings=false}){Text("取消")}}}})
 }
 @Composable private fun HourScroll(value:Double,zero:Boolean=false,onSelect:(Double)->Unit){val opts=(if(zero)listOf(0.0)else emptyList())+hours();LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){items(opts){v->val active=value==v;Box(Modifier.clip(RoundedCornerShape(10.dp)).background(if(active)N else Color(0xFFF0F2F7)).clickable{onSelect(v)}.padding(horizontal=12.dp,vertical=10.dp)){Text(if(v%1.0==0.0)v.toInt().toString()else v.toString(),color=if(active)GL else INK,fontWeight=FontWeight.Bold)}}}}
+@Composable private fun OvertimeScroll(value:Double,onSelect:(Double)->Unit){val opts=listOf(0.0,1.0,1.4,2.0,2.5)+(3..10).map{it.toDouble()};LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){items(opts){v->val active=value==v;Box(Modifier.clip(RoundedCornerShape(9.dp)).background(if(active)N else Color(0xFFF0F2F7)).clickable{onSelect(v)}.padding(horizontal=10.dp,vertical=8.dp)){Text(if(v%1.0==0.0)v.toInt().toString()else v.toString(),color=if(active)GL else INK,fontSize=11.sp,fontWeight=FontWeight.Bold)}}}}
