@@ -96,7 +96,7 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
  var otMode by remember{mutableStateOf(pref(context).getString("overtimeMode","固定单价")?:"固定单价")}
  var otValue by remember{mutableStateOf(pref(context).getString("overtimeValue","40")?:"40")}
  val list=logs.filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}
- val total=list.sumOf{it.pay};val days=list.groupBy{it.date}.values.sumOf{day->day.sumOf{it.days}.coerceAtMost(1.0)};val ot=list.sumOf{it.overtimeHours};val extra=list.sumOf{it.allowance}
+ val total=list.sumOf{it.pay};val days=list.groupBy{it.date}.values.sumOf{day->day.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+day.filter{it.workType=="短工"}.sumOf{it.days}};val ot=list.filter{it.workType=="点工"}.sumOf{it.overtimeHours};val extra=list.filter{it.workType=="点工"}.sumOf{it.allowance}
  BackHandler(enabled = !splash) { if (editing != null || tab == 4) { editing = null; tab = 0 } else if (tab != 0) { tab = 0 } else { val now = System.currentTimeMillis(); if (now - lastBack < 2000L) (context as? Activity)?.finish() else { lastBack = now; Toast.makeText(context, "再按一次退出熊猫记工", Toast.LENGTH_SHORT).show() } } }
  MaterialTheme(colorScheme=lightColorScheme(primary=N,secondary=G,background=BG,surface=Color.White,onSurface=INK)){
   when{
@@ -246,8 +246,8 @@ private fun RecordsScreen(
 ){
  val records=allItems.filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}.sortedByDescending{it.date}
  val income=records.sumOf{it.pay}
- val days=records.groupBy{it.date}.values.sumOf{day->day.sumOf{it.days}.coerceAtMost(1.0)}
- val overtime=records.sumOf{it.overtimeHours}
+ val days=records.groupBy{it.date}.values.sumOf{day->day.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+day.filter{it.workType=="短工"}.sumOf{it.days}}
+ val overtime=records.filter{it.workType=="点工"}.sumOf{it.overtimeHours}
  LazyColumn(modifier.padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(11.dp),contentPadding=PaddingValues(top=13.dp,bottom=96.dp)){
   item{PageHeading("记工明细","按月份查看出勤、补记日期与每日工资")}
   item{Row(Modifier.fillMaxWidth().padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically){Text("本月共 ${records.size} 笔记录",color=MUT,fontSize=11.sp);Spacer(Modifier.weight(1f));Text("点击日历日期可补记或修改",color=MUT,fontSize=10.sp)}}
@@ -482,7 +482,7 @@ private fun CalendarPage(
  val earned=logs.groupBy{it.project}.mapValues{e->e.value.sumOf{it.pay}}
  val paid=payments.groupBy{it.project}.mapValues{e->e.value.sumOf{it.amount}}
  val projectNames=(earned.keys+projects.keys+paid.keys).filter{it.isNotBlank()}.distinct().sorted()
-  val allEarned=earned.values.sum();val allPaid=paid.values.sum();val allDays=logs.groupBy{it.date}.values.sumOf{day->day.sumOf{it.days}.coerceAtMost(1.0)}
+  val allEarned=earned.values.sum();val allPaid=paid.values.sum();val allDays=logs.groupBy{it.date}.values.sumOf{day->day.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+day.filter{it.workType=="短工"}.sumOf{it.days}}
  Column(modifier.verticalScroll(rememberScrollState()).padding(15.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){
   PageHeading("我的","项目规则、工资设置与数据安全")
   Card(colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(defaultElevation=2.dp),shape=RoundedCornerShape(19.dp)){Row(Modifier.fillMaxWidth().padding(15.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){Image(painterResource(id=R.drawable.panda_icon),contentDescription="熊猫记工",modifier=Modifier.size(54.dp).clip(CircleShape));Column(Modifier.weight(1f)){Text("熊猫记工",color=INK,fontSize=17.sp,fontWeight=FontWeight.Bold);Text("记录每一份努力，让工资更清晰",color=MUT,fontSize=11.sp)};Icon(Icons.Default.ChevronRight,null,tint=MUT)}}
