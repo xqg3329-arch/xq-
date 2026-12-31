@@ -202,7 +202,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(dayItems.isNotEmpty())dayColor else BG).clickable{onPick(date,dayItems.firstOrNull())}.padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
          Text("$day",color=if(dayItems.isNotEmpty())Color.White else if(date==LocalDate.now())N else INK,fontWeight=FontWeight.ExtraBold,fontSize=13.sp)
          if(workUnits>0.0)Text(if(workUnits%1.0==0.0)"${workUnits.toInt()}工" else String.format(Locale.CHINA,"%.1f工",workUnits),fontSize=8.sp,color=Color.White,maxLines=1,fontWeight=FontWeight.ExtraBold)
-         if(overtime>0.0)Text("加班"+String.format(Locale.CHINA,"%.1f小时",overtime),fontSize=9.sp,color=Color(0xFFFFE3A8),maxLines=1,fontWeight=FontWeight.ExtraBold)
+         if(overtime>0.0)Text("加班"+String.format(Locale.CHINA,"%.1f小时",overtime),fontSize=8.sp,color=Color(0xFFE2B8FF),maxLines=1,fontWeight=FontWeight.ExtraBold)
         }
        }
       }
@@ -211,7 +211,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
    }
    Row(horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically){
     Text("● 工数",color=GREEN,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
-    Text("● 加班小时",color=Color(0xFFE58A24),fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+    Text("● 加班小时",color=Color(0xFF9B59D0),fontSize=10.sp,fontWeight=FontWeight.SemiBold)
     Spacer(Modifier.weight(1f))
     Text("点击日期进入记工",color=MUT,fontSize=10.sp)
    }
