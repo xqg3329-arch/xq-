@@ -564,6 +564,7 @@ private fun CalendarPage(
   Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(1.dp)){Text("本次预计工资",color=MUT,fontSize=10.sp);Text(cash(sum),color=N,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}
    Button(onClick={
+    error=""
     if(project.isBlank())error="请填写工作项目"
     else if(workType=="点工"&&(rate.toDoubleOrNull()==null||r<0||standard.toDoubleOrNull()==null||sh<=0||workHours<0||otHours<0||value.toDoubleOrNull()==null||ov<0||allowance.toDoubleOrNull()==null||al<0||(useCustom&&(customPay.toDoubleOrNull()==null||customPay.toDoubleOrNull()!!<0))))error="请检查日薪、标准工时、加班单价和补贴金额"
     else if(workType=="包工"||workType=="其他费用"){if(fixedAmount.toDoubleOrNull()==null||fixed<0)error="请输入有效的结算金额"}
