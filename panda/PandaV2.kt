@@ -264,7 +264,7 @@ private fun RecordsScreen(
  val income=records.sumOf{it.pay}
  val days=records.groupBy{it.date}.values.sumOf{day->day.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+day.filter{it.workType=="短工"}.sumOf{it.days}}
  val overtime=records.filter{it.workType=="点工"}.sumOf{it.overtimeHours}
- val workHours=records.filter{it.workType=="点工"}.sumOf{it.workHours}
+ val workHours=records.filter{it.workType=="点工"}.sumOf{it.countedHours}
  LazyColumn(modifier.padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(11.dp),contentPadding=PaddingValues(top=13.dp,bottom=96.dp)){
   item{PageHeading("记工明细","按月份查看出勤、补记日期与每日工资")}
   item{Row(Modifier.fillMaxWidth().padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically){Text("本月共 ${records.size} 笔记录",color=MUT,fontSize=11.sp);Spacer(Modifier.weight(1f));Text("点击日历日期可补记或修改",color=MUT,fontSize=10.sp)}}
@@ -442,7 +442,7 @@ private fun CalendarPage(
   }
   val projectNames=listOf("全部项目")+scopedItems.map{it.project}.filter{it.isNotBlank()}.distinct().sorted()
   val filtered=if(selected=="全部项目")scopedItems else scopedItems.filter{it.project==selected}
-  val custom=filtered.filter{it.useCustom}.sumOf{it.customPay};val regular=filtered.filter{it.workType=="点工"&&!it.useCustom};val base=regular.sumOf{it.base};val overtime=regular.sumOf{it.otPay};val extra=filtered.filter{!it.useCustom}.sumOf{it.allowance};val total=filtered.sumOf{it.pay};val days=filtered.groupBy{it.date}.values.sumOf{day->day.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+day.filter{it.workType=="短工"}.sumOf{it.days}};val workHours=filtered.filter{it.workType=="点工"}.sumOf{it.workHours};val ot=filtered.filter{it.workType=="点工"}.sumOf{it.overtimeHours}
+  val custom=filtered.filter{it.useCustom}.sumOf{it.customPay};val regular=filtered.filter{it.workType=="点工"&&!it.useCustom};val base=regular.sumOf{it.base};val overtime=regular.sumOf{it.otPay};val extra=filtered.filter{!it.useCustom}.sumOf{it.allowance};val total=filtered.sumOf{it.pay};val days=filtered.groupBy{it.date}.values.sumOf{day->day.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+day.filter{it.workType=="短工"}.sumOf{it.days}};val workHours=filtered.filter{it.workType=="点工"}.sumOf{it.countedHours};val ot=filtered.filter{it.workType=="点工"}.sumOf{it.overtimeHours}
   val periodLabel=when(scope){"本年"->month.year.toString()+"年";"上月"->month.minusMonths(1).format(DateTimeFormatter.ofPattern("yyyy年M月")); "自定义"->rangeStart.format(DateTimeFormatter.ofPattern("yyyy年M月d日"))+" 至 "+rangeEnd.format(DateTimeFormatter.ofPattern("yyyy年M月d日"));else->month.format(DateTimeFormatter.ofPattern("yyyy年M月"))}
   LazyColumn(modifier.padding(horizontal=15.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=14.dp,bottom=90.dp)){
    item{PageHeading("工资统计","收入构成、出勤情况与工资变化一目了然")}
