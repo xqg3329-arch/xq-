@@ -670,7 +670,33 @@ private fun CalendarPage(
   }
  }
  if(duplicateItem!=null)AlertDialog(onDismissRequest={duplicateItem=null},title={Text("当天已有同项目记录")},text={Text("这个日期已经记录过「$project」。如果确实是不同工种或不同笔工，可以继续保存；否则建议返回检查，避免重复计算工资。")},confirmButton={TextButton(onClick={val item=duplicateItem;duplicateItem=null;if(item!=null)onSave(item)}){Text("仍然保存")}},dismissButton={TextButton(onClick={duplicateItem=null}){Text("返回检查")}})
- if(showOtSettings)AlertDialog(onDismissRequest={showOtSettings=false},title={Text("加班设置")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("默认单价按日工资 ÷ 标准工时自动计算。",color=MUT,fontSize=12.sp);OutlinedTextField(otSettingInput,{otSettingInput=it},modifier=Modifier.fillMaxWidth(),label={Text("自定义加班金额（元/小时）")},singleLine=true,shape=RoundedCornerShape(10.dp));Text("当前默认单价：${cash(if(sh>0)r/sh else 0.0)}/小时",color=MUT,fontSize=11.sp)}},confirmButton={TextButton(onClick={val custom=otSettingInput.toDoubleOrNull();if(custom!=null&&custom>=0&&custom.isFinite()){value=custom.toString();mode="固定单价";showOtSettings=false}}){Text("保存自定义金额")}},dismissButton={Row{TextButton(onClick={mode="默认单价";showOtSettings=false}){Text("恢复默认")};TextButton(onClick={showOtSettings=false}){Text("取消")}}}})
+ if(showOtSettings) AlertDialog(
+  onDismissRequest={showOtSettings=false},
+  title={Text("加班设置")},
+  text={
+   Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+    Text("默认单价按日工资 ÷ 标准工时自动计算。",color=MUT,fontSize=12.sp)
+    OutlinedTextField(value=otSettingInput,onValueChange={otSettingInput=it},modifier=Modifier.fillMaxWidth(),label={Text("自定义加班金额（元/小时）")},singleLine=true,shape=RoundedCornerShape(10.dp))
+    Text("当前默认单价：${cash(if(sh>0)r/sh else 0.0)}/小时",color=MUT,fontSize=11.sp)
+   }
+  },
+  confirmButton={
+   TextButton(onClick={
+    val custom=otSettingInput.toDoubleOrNull()
+    if(custom!=null&&custom>=0&&custom.isFinite()){
+     value=custom.toString()
+     mode="固定单价"
+     showOtSettings=false
+    }
+   }){Text("保存自定义金额")}
+  },
+  dismissButton={
+   Row{
+    TextButton(onClick={mode="默认单价";showOtSettings=false}){Text("恢复默认")}
+    TextButton(onClick={showOtSettings=false}){Text("取消")}
+   }
+  }
+ )
 }
 @Composable private fun HourScroll(value:Double,zero:Boolean=false,onSelect:(Double)->Unit){val opts=(if(zero)listOf(0.0)else emptyList())+hours();LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){items(opts){v->val active=value==v;Box(Modifier.clip(RoundedCornerShape(10.dp)).background(if(active)N else Color(0xFFF0F2F7)).clickable{onSelect(v)}.padding(horizontal=12.dp,vertical=10.dp)){Text(if(v%1.0==0.0)v.toInt().toString()else v.toString(),color=if(active)GL else INK,fontWeight=FontWeight.Bold)}}}}
 @Composable private fun OvertimeScroll(value:Double,onSelect:(Double)->Unit){val opts=listOf(0.0,1.0,1.4,2.0,2.5)+(3..10).map{it.toDouble()};LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){items(opts){v->val active=value==v;Box(Modifier.clip(RoundedCornerShape(9.dp)).background(if(active)N else Color(0xFFF0F2F7)).clickable{onSelect(v)}.padding(horizontal=10.dp,vertical=8.dp)){Text(if(v%1.0==0.0)v.toInt().toString()else v.toString(),color=if(active)GL else INK,fontSize=11.sp,fontWeight=FontWeight.Bold)}}}}
