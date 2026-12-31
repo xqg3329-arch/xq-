@@ -120,33 +120,14 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
 }
 @Composable private fun nav()=NavigationBarItemDefaults.colors(selectedIconColor=G,selectedTextColor=G,unselectedIconColor=Color(0xFF9EACC4),unselectedTextColor=Color(0xFF9EACC4),indicatorColor=B)
 @Composable private fun Splash(onEnter:()->Unit){
- val intro=remember{Animatable(0f)}
- val pulse=rememberInfiniteTransition(label="pandaPulse").animateFloat(initialValue=.985f,targetValue=1.025f,animationSpec=infiniteRepeatable(tween(1450,easing=FastOutSlowInEasing),RepeatMode.Reverse),label="pandaBreath").value
- LaunchedEffect(Unit){intro.animateTo(1f,animationSpec=tween(850,easing=FastOutSlowInEasing));delay(2150);onEnter()}
- BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEAF5FF),Color(0xFFB9DCFF),Color(0xFF6FADEB))))) {
-  val artSize=minOf(248.dp,maxHeight*.42f,maxWidth*.72f)
-  Canvas(Modifier.fillMaxSize()){
-   val w=size.width;val h=size.height
-   drawCircle(Color.White.copy(alpha=.34f),w*.16f,Offset(w*.12f,h*.13f))
-   drawCircle(Color.White.copy(alpha=.22f),w*.11f,Offset(w*.84f,h*.22f))
-   for(i in 0..5){val bw=w*.13f;val x=i*bw*.95f;val bh=h*(.11f+(i%3)*.035f);drawRoundRect(Color(0xFF8AB8E6).copy(alpha=.42f),Offset(x,h-bh),Size(bw*.82f,bh),androidx.compose.ui.geometry.CornerRadius(12f))}
-   drawLine(Color(0xFF397CBF).copy(alpha=.55f),Offset(w*.58f,h*.38f),Offset(w*.96f,h*.25f),5f)
-   drawLine(Color(0xFF397CBF).copy(alpha=.55f),Offset(w*.75f,h*.32f),Offset(w*.75f,h*.76f),4f)
-  }
-  Column(Modifier.fillMaxSize().padding(horizontal=28.dp,vertical=maxHeight*.055f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceBetween){
-   Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.graphicsLayer{alpha=intro.value;scaleX=.94f+.06f*intro.value;scaleY=.94f+.06f*intro.value}){
-    Text("熊猫记工",color=Color(0xFF104B8E),fontSize=34.sp,fontWeight=FontWeight.ExtraBold)
-    Text("记工更轻松 · 工资更清晰",color=Color(0xFF2D659D),fontSize=14.sp,fontWeight=FontWeight.SemiBold)
-   }
-   PandaArt(Modifier.size(artSize).scale(pulse).graphicsLayer{alpha=intro.value})
-   Column(horizontalAlignment=Alignment.CenterHorizontally){
-    Text("认真记录每一天的努力",color=Color(0xFF174C83),fontSize=16.sp,fontWeight=FontWeight.Bold)
-    Spacer(Modifier.height(8.dp))
-    Text("让出勤有迹可循，让工资一目了然",color=Color(0xFF356B9E),fontSize=12.sp)
-    Spacer(Modifier.height(24.dp))
-    Text("正在开启你的记工工作台…",color=Color(0xFF356B9E),fontSize=11.sp)
-   }
-  }
+ LaunchedEffect(Unit){delay(3000);onEnter()}
+ Box(Modifier.fillMaxSize().background(Color(0xFFEAF4FF))){
+  Image(
+   painter=painterResource(id=R.drawable.panda_splash),
+   contentDescription="熊猫记工启动页",
+   modifier=Modifier.fillMaxSize(),
+   contentScale=ContentScale.FillBounds
+  )
  }
 }
 @Composable private fun PandaArt(modifier:Modifier){Canvas(modifier){val w=size.width;val h=size.height
