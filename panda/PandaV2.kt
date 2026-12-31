@@ -91,7 +91,7 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
 @Composable fun PandaV2(context:Context){
  val logs=remember{mutableStateListOf<LogItem>().also{it.addAll(loadLogs(context))}}
  var splash by remember{mutableStateOf(true)};var tab by remember{mutableIntStateOf(0)};var editing by remember{mutableStateOf<LogItem?>(null)}
- var picked by remember{mutableStateOf(LocalDate.now())};var month by remember{mutableStateOf(YearMonth.now())};var hide by remember{mutableStateOf(false)};var lastBack by remember{mutableLongStateOf(0L)}
+ var picked by remember{mutableStateOf(LocalDate.now())};var selectedProject by remember{mutableStateOf("")};var month by remember{mutableStateOf(YearMonth.now())};var hide by remember{mutableStateOf(false)};var lastBack by remember{mutableLongStateOf(0L)}
  var rate by remember{mutableStateOf(pref(context).getString("dayRate",pref(context).getString("rate","300"))?:"300")}
  var standard by remember{mutableStateOf(pref(context).getString("standardHours","9")?:"9")}
  var otMode by remember{mutableStateOf(pref(context).getString("overtimeMode","固定单价")?:"固定单价")}
@@ -102,14 +102,14 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
  MaterialTheme(colorScheme=lightColorScheme(primary=N,secondary=G,background=BG,surface=Color.White,onSurface=INK)){
   when{
    splash->Splash{ splash=false }
-   editing!=null||tab==4->Editor(editing,context,picked,rate.toDoubleOrNull()?:0.0,standard.toDoubleOrNull()?:9.0,otMode,otValue.toDoubleOrNull()?:40.0,{editing=null;tab=0}){item->
+   editing!=null||tab==4->Editor(editing,context,picked,rate.toDoubleOrNull()?:0.0,standard.toDoubleOrNull()?:9.0,otMode,otValue.toDoubleOrNull()?:40.0,selectedProject,{editing=null;tab=0}){item->
     if(editing==null)saveProjectRule(context,item)
     editing?.let{old->logs.removeAll{it.id==old.id}};logs.add(item);saveLogs(context,logs);month=YearMonth.from(LocalDate.parse(item.date));editing=null;tab=0}
    else->Scaffold(containerColor=BG,topBar={Row(Modifier.fillMaxWidth().background(N).padding(horizontal=18.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("熊猫记工",color=GL,fontSize=21.sp,fontWeight=FontWeight.ExtraBold);Text("记工更轻松 · 工资更清晰",color=Color(0xFFB9C7DF),fontSize=11.sp)}}},
     bottomBar={NavigationBar(containerColor=Color.White){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==5,{tab=5},{Icon(Icons.Default.EditCalendar,null)},label={Text("记工")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.BarChart,null)},label={Text("统计")},colors=nav());NavigationBarItem(tab==2||tab==6,{tab=2},{Icon(Icons.Default.Person,null)},label={Text("我的")},colors=nav())}},
     floatingActionButton={if(tab!=2 && tab!=3 && tab!=6)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Icon(Icons.Default.Add,"新增记工")}}){pad->
      when(tab){
-      0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,logs.toList(),total,days,ot,extra,list.sumOf{it.pay}-loadPayments(context).filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}.sumOf{it.amount},hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide},{tab=3},{tab=1},{tab=5},{tab=2},{tab=6})
+      0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,logs.toList(),total,days,ot,extra,list.sumOf{it.pay}-loadPayments(context).filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}.sumOf{it.amount},hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide},{name->selectedProject=name},{tab=3},{tab=1},{tab=5},{tab=2},{tab=6})
       5->RecordsScreen(Modifier.fillMaxSize().padding(pad),month,{month=it},logs.toList(),hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)})
       6->ProjectsScreen(Modifier.fillMaxSize().padding(pad),context,logs.toList()){picked=LocalDate.now();editing=null;tab=4}
       1->Stats(Modifier.fillMaxSize().padding(pad),month,{month=it},logs.toList(),hide)
@@ -208,11 +208,11 @@ private fun Home(
  modifier:Modifier, month:YearMonth, onMonth:(YearMonth)->Unit, items:List<LogItem>, allItems:List<LogItem>,
  total:Double, days:Double, ot:Double, extra:Double, pending:Double, hide:Boolean,
  onPick:(LocalDate,LogItem?)->Unit, onDelete:(LogItem)->Unit, onToggleHide:()->Unit,
- onPayroll:()->Unit, onStats:()->Unit, onRecords:()->Unit, onSettings:()->Unit, onProjects:()->Unit
+ onProjectSelected:(String)->Unit, onPayroll:()->Unit, onStats:()->Unit, onRecords:()->Unit, onSettings:()->Unit, onProjects:()->Unit
 ){
  val today=LocalDate.now()
  val projectNames=allItems.map{it.project}.filter{it.isNotBlank()}.distinct()
- var currentProject by remember(projectNames){mutableStateOf(projectNames.firstOrNull()?: "请选择项目")}
+ var currentProject by remember(projectNames){mutableStateOf(projectNames.firstOrNull()?: "请选择项目")}\n LaunchedEffect(currentProject){onProjectSelected(if(currentProject=="请选择项目") "" else currentProject)}
  var wageExpanded by remember{mutableStateOf(true)}
  LazyColumn(modifier.padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(top=8.dp,bottom=92.dp)){
   item{Row(Modifier.fillMaxWidth().padding(horizontal=3.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
@@ -231,10 +231,6 @@ private fun Home(
   item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(16.dp),elevation=CardDefaults.cardElevation(1.dp)){Column(Modifier.fillMaxWidth().padding(vertical=9.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){QuickAction("▣","记工"){onPick(today,null)};QuickAction("▤","记账"){onPayroll()};QuickAction("▦","项目管理"){onProjects()}};Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){QuickAction("¥","工资结算"){onPayroll()};QuickAction("☁","数据备份"){onSettings()};QuickAction("•••","更多功能"){onSettings()}}}}}
   item{HomeCalendar(month,items,hide,onMonth,onPick)}
   item{Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFE5F2FF)),shape=RoundedCornerShape(15.dp)){Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("记工有记录，工资更清楚",color=Color(0xFF145FA8),fontSize=13.sp,fontWeight=FontWeight.Bold);Text("每天记一笔，月底自动汇总出勤与收入",color=Color(0xFF52789E),fontSize=10.sp)};Text("熊猫记工",color=N,fontSize=12.sp,fontWeight=FontWeight.ExtraBold)}}}
-  item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)){
-   OutlinedButton(onClick=onPayroll,modifier=Modifier.weight(1f).height(44.dp),shape=RoundedCornerShape(12.dp)){Icon(Icons.Default.AccountBalanceWallet,null);Spacer(Modifier.width(5.dp));Text("记借支 / 结算",fontSize=12.sp)}
-   Button(onClick={onPick(today,null)},modifier=Modifier.weight(1f).height(44.dp),shape=RoundedCornerShape(12.dp),colors=ButtonDefaults.buttonColors(containerColor=N)){Icon(Icons.Default.Add,null);Spacer(Modifier.width(5.dp));Text("立即记工",fontSize=12.sp,color=Color.White,fontWeight=FontWeight.Bold)}
-  }}
   item{Row(verticalAlignment=Alignment.CenterVertically){Text("最近记工",Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold,fontSize=15.sp);TextButton(onClick=onRecords){Text("全部记录 ›",color=N,fontSize=11.sp)}}}
   if(items.isEmpty())item{Text("还没有记工记录，点击「立即记工」开始记录。",Modifier.fillMaxWidth().padding(18.dp),color=MUT,fontSize=12.sp,textAlign=TextAlign.Center)}
   else items(items.sortedByDescending{it.date}.take(5),key={it.id}){e->EntryCard(e,hide,{onPick(LocalDate.parse(e.date),e)},{onDelete(e)})}
@@ -524,10 +520,10 @@ private fun CalendarPage(
 @Composable private fun Choice(options:List<String>,selected:String,onSelect:(String)->Unit){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){options.forEach{o->val active=o==selected;Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if(active)N else Color(0xFFF0F2F7)).clickable{onSelect(o)}.padding(11.dp),contentAlignment=Alignment.Center){Text(o,color=if(active)GL else INK,fontWeight=FontWeight.Bold)}}}}
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun Editor(old:LogItem?,context:Context,initialDate:LocalDate,initialRate:Double,initialStandard:Double,defaultMode:String,defaultValue:Double,onBack:()->Unit,onSave:(LogItem)->Unit){
+@Composable private fun Editor(old:LogItem?,context:Context,initialDate:LocalDate,initialRate:Double,initialStandard:Double,defaultMode:String,defaultValue:Double,initialProject:String,onBack:()->Unit,onSave:(LogItem)->Unit){
  var date by remember{mutableStateOf(runCatching{LocalDate.parse(old?.date?:initialDate.toString())}.getOrDefault(initialDate))}
  var month by remember{mutableStateOf(YearMonth.from(date))}
- var project by remember{mutableStateOf(old?.project?:"")}
+ var project by remember{mutableStateOf(old?.project?:initialProject)}
  var workType by remember{mutableStateOf(old?.workType?:"点工")}
  var quantity by remember{mutableStateOf((old?.quantity?:1.0).toString())}
  var unit by remember{mutableStateOf(old?.unit?:"项")}
