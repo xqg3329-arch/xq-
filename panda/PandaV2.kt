@@ -121,12 +121,17 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
 }
 @Composable private fun nav()=NavigationBarItemDefaults.colors(selectedIconColor=G,selectedTextColor=G,unselectedIconColor=Color(0xFF9EACC4),unselectedTextColor=Color(0xFF9EACC4),indicatorColor=B)
 @Composable private fun Splash(onEnter:()->Unit){
- LaunchedEffect(Unit){delay(3000);onEnter()}
+ val splashAlpha=remember{Animatable(0f)}
+ LaunchedEffect(Unit){
+  splashAlpha.animateTo(1f,animationSpec=tween(450,easing=FastOutSlowInEasing))
+  delay(2550)
+  onEnter()
+ }
  Box(Modifier.fillMaxSize().background(Color(0xFFEAF4FF))){
   Image(
    painter=painterResource(id=R.drawable.panda_splash),
    contentDescription="熊猫记工启动页",
-   modifier=Modifier.fillMaxSize(),
+   modifier=Modifier.fillMaxSize().graphicsLayer{alpha=splashAlpha.value},
    contentScale=ContentScale.Crop
   )
  }
