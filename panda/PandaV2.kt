@@ -170,7 +170,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
     Row(Modifier.fillMaxWidth()){
      repeat(7){column->
       val day=week*7+column-offset+1
-      Box(Modifier.weight(1f).height(48.dp).padding(2.dp),contentAlignment=Alignment.Center){
+      Box(Modifier.weight(1f).height(40.dp).padding(2.dp),contentAlignment=Alignment.Center){
        if(day in 1..month.lengthOfMonth()){
         val date=month.atDay(day);val entry=byDate[date.toString()]
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(entry!=null)B else BG).clickable{onPick(date,entry)}.padding(vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
@@ -230,6 +230,7 @@ private fun Home(
     }
    }
   }
+  item{HomeCalendar(month,items,hide,onMonth,onPick)}
   item{
    Card(elevation=CardDefaults.cardElevation(defaultElevation=2.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){
     Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -246,12 +247,6 @@ private fun Home(
     }
    }
   }
-  item{
-   Card(elevation=CardDefaults.cardElevation(defaultElevation=2.dp),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){
-    Row(Modifier.fillMaxWidth().clickable(onClick=onPayroll).padding(15.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("本月未结工资",color=INK,fontWeight=FontWeight.Bold,fontSize=15.sp);Text("按项目查看收款与未结明细",color=MUT,fontSize=11.sp)};Column(horizontalAlignment=Alignment.End){Text(if(hide)"¥••••••"else cash(pending.coerceAtLeast(0.0)),color=Color(0xFFE14B4B),fontSize=19.sp,fontWeight=FontWeight.ExtraBold);Text("查看结算  ›",color=MUT,fontSize=10.sp)}}
-   }
-  }
-  item{HomeCalendar(month,items,hide,onMonth,onPick)}
   item{
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
     Text("最近记工",Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold,fontSize=16.sp)
