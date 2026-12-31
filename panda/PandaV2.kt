@@ -171,7 +171,7 @@ private fun saveArchivedProjects(c:Context,items:Set<String>){val a=JSONArray();
 @Composable private fun Week(){Row(Modifier.fillMaxWidth()){listOf("日","一","二","三","四","五","六").forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,color=MUT,fontSize=11.sp)}}}
 @Composable
 private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMonth:(YearMonth)->Unit,onPick:(LocalDate,LogItem?)->Unit){
- val byDate=items.associateBy{it.date}
+ val byDate=items.groupBy{it.date}
  Card(colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(defaultElevation=2.dp),shape=RoundedCornerShape(18.dp)){
   Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
    Row(verticalAlignment=Alignment.CenterVertically){
@@ -179,7 +179,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
     TextButton(onClick={onMonth(month.minusMonths(1))}){Text("‹",color=N,fontSize=22.sp)}
     Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月")),color=INK,fontWeight=FontWeight.Bold,fontSize=13.sp)
     TextButton(onClick={onMonth(month.plusMonths(1))}){Text("›",color=N,fontSize=22.sp)}
-    TextButton(onClick={onPick(LocalDate.now(),byDate[LocalDate.now().toString()])}){Text("今天",color=N,fontSize=12.sp,fontWeight=FontWeight.Bold)}
+    TextButton(onClick={onPick(LocalDate.now(),byDate[LocalDate.now().toString()]?.firstOrNull())}){Text("今天",color=N,fontSize=12.sp,fontWeight=FontWeight.Bold)}
    }
    Week()
    val offset=month.atDay(1).dayOfWeek.value%7
@@ -188,19 +188,27 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
     Row(Modifier.fillMaxWidth()){
      repeat(7){column->
       val day=week*7+column-offset+1
-      Box(Modifier.weight(1f).height(44.dp).padding(2.dp),contentAlignment=Alignment.Center){
+      Box(Modifier.weight(1f).height(57.dp).padding(2.dp),contentAlignment=Alignment.Center){
        if(day in 1..month.lengthOfMonth()){
-        val date=month.atDay(day);val entry=byDate[date.toString()]
-        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(entry!=null)B else BG).clickable{onPick(date,entry)}.padding(vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+        val date=month.atDay(day);val dayItems=byDate[date.toString()].orEmpty()
+        val workUnits=dayItems.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+dayItems.filter{it.workType=="短工"}.sumOf{it.days}
+        val overtime=dayItems.filter{it.workType=="点工"}.sumOf{it.overtimeHours}
+        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(dayItems.isNotEmpty())B else BG).clickable{onPick(date,dayItems.firstOrNull())}.padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
          Text("$day",color=if(date==LocalDate.now())N else INK,fontWeight=if(date==LocalDate.now())FontWeight.ExtraBold else FontWeight.Medium,fontSize=13.sp)
-         if(entry!=null)Text(when(entry.attendance){"一个工"->"1工";"半天"->"半工";"选小时"->"%.1fh".format(entry.workHours);"休息"->"休息";else->entry.attendance},fontSize=8.sp,color=GREEN,maxLines=1,fontWeight=FontWeight.SemiBold)
+         if(workUnits>0.0)Text(if(workUnits%1.0==0.0)"${workUnits.toInt()}工" else String.format(Locale.CHINA,"%.1f工",workUnits),fontSize=8.sp,color=GREEN,maxLines=1,fontWeight=FontWeight.Bold)
+         if(overtime>0.0)Text(String.format(Locale.CHINA,"%.1fh",overtime),fontSize=8.sp,color=Color(0xFFE58A24),maxLines=1,fontWeight=FontWeight.Bold)
         }
        }
       }
      }
     }
    }
-   Text("点击任意日期即可补记或修改当天记录",color=MUT,fontSize=10.sp)
+   Row(horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically){
+    Text("● 工数",color=GREEN,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+    Text("● 加班小时",color=Color(0xFFE58A24),fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+    Spacer(Modifier.weight(1f))
+    Text("点击日期进入记工",color=MUT,fontSize=10.sp)
+   }
   }
  }
 }
@@ -228,7 +236,7 @@ private fun Home(
    Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月"))+" · 应得工资",color=Color(0xFFD8E9FF),fontSize=11.sp);Text(if(hide)"¥ ••••••"else cash(total),color=Color.White,fontSize=27.sp,fontWeight=FontWeight.ExtraBold)};Column(horizontalAlignment=Alignment.End){Text("待结算",color=Color(0xFFD8E9FF),fontSize=10.sp);Text(if(hide)"¥••••"else cash(pending),color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold);Text(if(wageExpanded)"收起详情⌃"else"展开详情⌄",color=Color(0xFFD8E9FF),fontSize=10.sp)}}
    if(wageExpanded){Divider(color=Color(0x5588BFFF));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Metric("出勤工数","%.1f工".format(days));Metric("加班时长","%.1f小时".format(ot));Metric("补贴费用",if(hide)"¥••••"else cash(extra))}}
   }}}
-  item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(16.dp),elevation=CardDefaults.cardElevation(1.dp)){Column(Modifier.fillMaxWidth().padding(vertical=9.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){QuickAction("▣","记工"){onPick(today,null)};QuickAction("▤","记账"){onPayroll()};QuickAction("▦","项目管理"){onProjects()}};Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){QuickAction("¥","工资结算"){onPayroll()};QuickAction("☁","数据备份"){onSettings()};QuickAction("•••","更多功能"){onSettings()}}}}}
+  item{HomeCalendar(month,items,hide,onMonth){date,entry->onPick(date,entry)}}
   item{Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFE5F2FF)),shape=RoundedCornerShape(15.dp)){Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("记工有记录，工资更清楚",color=Color(0xFF145FA8),fontSize=13.sp,fontWeight=FontWeight.Bold);Text("每天记一笔，月底自动汇总出勤与收入",color=Color(0xFF52789E),fontSize=10.sp)};Text("熊猫记工",color=N,fontSize=12.sp,fontWeight=FontWeight.ExtraBold)}}}
   item{Row(verticalAlignment=Alignment.CenterVertically){Text("最近记工",Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold,fontSize=15.sp);TextButton(onClick=onRecords){Text("全部记录 ›",color=N,fontSize=11.sp)}}}
   if(items.isEmpty())item{Text("还没有记工记录，点击「立即记工」开始记录。",Modifier.fillMaxWidth().padding(18.dp),color=MUT,fontSize=12.sp,textAlign=TextAlign.Center)}
