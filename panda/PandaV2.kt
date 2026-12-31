@@ -189,7 +189,6 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
 }
 
 @Composable
-@Composable
 private fun Home(
  modifier:Modifier, month:YearMonth, onMonth:(YearMonth)->Unit, items:List<LogItem>, allItems:List<LogItem>,
  total:Double, days:Double, ot:Double, extra:Double, pending:Double, hide:Boolean,
