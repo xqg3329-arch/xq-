@@ -162,6 +162,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
     TextButton(onClick={onMonth(month.minusMonths(1))}){Text("‹",color=N,fontSize=22.sp)}
     Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月")),color=INK,fontWeight=FontWeight.Bold,fontSize=13.sp)
     TextButton(onClick={onMonth(month.plusMonths(1))}){Text("›",color=N,fontSize=22.sp)}
+    TextButton(onClick={onPick(LocalDate.now(),byDate[LocalDate.now().toString()])}){Text("今天",color=N,fontSize=12.sp,fontWeight=FontWeight.Bold)}
    }
    Week()
    val offset=month.atDay(1).dayOfWeek.value%7
