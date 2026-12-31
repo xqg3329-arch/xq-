@@ -557,11 +557,11 @@ private fun CalendarPage(
    Button(onClick={
     error=""
     if(project.isBlank())error="请填写工作项目"
-    else if(allowance.toDoubleOrNull()==null||al<0)error="请输入有效的补贴金额"
-    else if(useCustom&&(customPay.toDoubleOrNull()==null||customPay.toDoubleOrNull()!!<0))error="请输入有效的自定义工资"
-    else if(workType=="点工"&&(rate.toDoubleOrNull()==null||r<0||standard.toDoubleOrNull()==null||sh<=0||workHours<0||otHours<0||value.toDoubleOrNull()==null||ov<0))error="请检查日薪、标准工时和加班单价"
-    else if(workType=="包工"||workType=="其他费用"){if(fixedAmount.toDoubleOrNull()==null||fixed<0)error="请输入有效的结算金额"}
-    else if(workType=="短工"||workType=="工程量"){if(quantity.toDoubleOrNull()==null||qty<=0||unitPrice.toDoubleOrNull()==null||price<0)error="请输入有效的数量和单价"}
+    else if(allowance.toDoubleOrNull()==null||!al.isFinite()||al<0)error="请输入有效的补贴金额"
+    else if(useCustom&&(customPay.toDoubleOrNull()==null||!(customPay.toDoubleOrNull()!!).isFinite()||customPay.toDoubleOrNull()!!<0))error="请输入有效的自定义工资"
+    else if(workType=="点工"&&(rate.toDoubleOrNull()==null||!r.isFinite()||r<0||standard.toDoubleOrNull()==null||!sh.isFinite()||sh<=0||workHours<0||!workHours.isFinite()||(attendance=="选小时"&&workHours<=0)||workHours>24||otHours<0||!otHours.isFinite()||otHours>24||value.toDoubleOrNull()==null||!ov.isFinite()||ov<0))error="请检查日薪、标准工时和加班单价"
+    else if(workType=="包工"||workType=="其他费用"){if(fixedAmount.toDoubleOrNull()==null||!fixed.isFinite()||fixed<0)error="请输入有效的结算金额"}
+    else if(workType=="短工"||workType=="工程量"){if(quantity.toDoubleOrNull()==null||!qty.isFinite()||qty<=0||unitPrice.toDoubleOrNull()==null||!price.isFinite()||price<0)error="请输入有效的数量和单价"}
     if(error.isBlank()){val candidate=LogItem(date.toString(),project,attendance,workHours,r,sh,otHours,mode,ov,al,note,old?.id?:UUID.randomUUID().toString(),old?.legacyJson?:"",allowanceDetails,if(useCustom)(customPay.toDoubleOrNull()?:0.0)else(old?.customPay?:0.0),useCustom,workType,qty,unit,price,fixed);val duplicate=project.isNotBlank()&&loadLogs(context).any{it.id!=old?.id&&it.date==candidate.date&&it.project.trim()==candidate.project.trim()};if(duplicate)duplicateItem=candidate else onSave(candidate)}
    },colors=ButtonDefaults.buttonColors(containerColor=N),shape=RoundedCornerShape(13.dp),contentPadding=PaddingValues(horizontal=28.dp,vertical=12.dp)){Text("保存记工",fontWeight=FontWeight.Bold)}
   }
