@@ -109,7 +109,7 @@ private fun saveArchivedProjects(c:Context,items:Set<String>){val a=JSONArray();
     saveProjectRule(context,item);rate=item.dayRate.toString();standard=item.standardHours.toString();otMode=item.overtimeMode;otValue=item.overtimeValue.toString();pref(context).edit().putString("dayRate",rate).putString("standardHours",standard).putString("overtimeMode",otMode).putString("overtimeValue",otValue).putString("lastProject",item.project).apply()
     editing?.let{old->logs.removeAll{it.id==old.id}};logs.add(item);saveLogs(context,logs);month=YearMonth.from(LocalDate.parse(item.date));editing=null;tab=0}
    else->Scaffold(containerColor=BG,bottomBar={NavigationBar(containerColor=Color.White){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==5,{tab=5},{Icon(Icons.Default.EditCalendar,null)},label={Text("记工")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.BarChart,null)},label={Text("统计")},colors=nav());NavigationBarItem(tab==6,{tab=6},{Icon(Icons.Default.Work,null)},label={Text("项目")},colors=nav());NavigationBarItem(tab==2,{tab=2},{Icon(Icons.Default.Person,null)},label={Text("我的")},colors=nav())}},
-    floatingActionButton={if(tab!=2 && tab!=3 && tab!=6)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){Icon(Icons.Default.Add,"记一笔");Text("记一笔",fontWeight=FontWeight.Bold,fontSize=13.sp)}}}){pad->
+    floatingActionButton={if(tab!=2 && tab!=3 && tab!=6)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=Color.White){Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){Icon(Icons.Default.Add,"记一笔");Text("记一笔",fontWeight=FontWeight.Bold,fontSize=13.sp)}}}){pad->
      when(tab){
       0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,logs.toList(),total,days,ot,extra,list.sumOf{it.pay}-loadPayments(context).filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}.sumOf{it.amount},hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide},{name->selectedProject=name},{tab=3},{tab=1},{tab=5},{tab=2},{tab=6})
       5->RecordsScreen(Modifier.fillMaxSize().padding(pad),month,{month=it},logs.toList(),hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)})
@@ -188,7 +188,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
     Row(Modifier.fillMaxWidth()){
      repeat(7){column->
       val day=week*7+column-offset+1
-      Box(Modifier.weight(1f).height(57.dp).padding(2.dp),contentAlignment=Alignment.Center){
+      Box(Modifier.weight(1f).height(64.dp).padding(2.dp),contentAlignment=Alignment.Center){
        if(day in 1..month.lengthOfMonth()){
         val date=month.atDay(day);val dayItems=byDate[date.toString()].orEmpty()
         val workUnits=dayItems.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+dayItems.filter{it.workType=="短工"}.sumOf{it.days}
@@ -196,7 +196,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(dayItems.isNotEmpty())B else BG).clickable{onPick(date,dayItems.firstOrNull())}.padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
          Text("$day",color=if(date==LocalDate.now())N else INK,fontWeight=if(date==LocalDate.now())FontWeight.ExtraBold else FontWeight.Medium,fontSize=13.sp)
          if(workUnits>0.0)Text(if(workUnits%1.0==0.0)"${workUnits.toInt()}工" else String.format(Locale.CHINA,"%.1f工",workUnits),fontSize=8.sp,color=GREEN,maxLines=1,fontWeight=FontWeight.Bold)
-         if(overtime>0.0)Text(String.format(Locale.CHINA,"%.1f小时",overtime),fontSize=8.sp,color=Color(0xFFE58A24),maxLines=1,fontWeight=FontWeight.Bold)
+         if(overtime>0.0)Text("加班"+String.format(Locale.CHINA,"%.1f小时",overtime),fontSize=9.sp,color=Color(0xFFE58A24),maxLines=1,fontWeight=FontWeight.ExtraBold)
         }
        }
       }
