@@ -192,7 +192,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
        if(day in 1..month.lengthOfMonth()){
         val date=month.atDay(day);val dayItems=byDate[date.toString()].orEmpty()
         val workUnits=dayItems.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+dayItems.filter{it.workType=="短工"}.sumOf{it.days}
-        val overtime=dayItems.filter{it.workType=="点工"}.sumOf{it.overtimeHours}
+        val overtime=dayItems.sumOf{it.overtimeHours}
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(dayItems.isNotEmpty())B else BG).clickable{onPick(date,dayItems.firstOrNull())}.padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
          Text("$day",color=if(date==LocalDate.now())N else INK,fontWeight=if(date==LocalDate.now())FontWeight.ExtraBold else FontWeight.Medium,fontSize=13.sp)
          if(workUnits>0.0)Text(if(workUnits%1.0==0.0)"${workUnits.toInt()}工" else String.format(Locale.CHINA,"%.1f工",workUnits),fontSize=8.sp,color=GREEN,maxLines=1,fontWeight=FontWeight.Bold)
@@ -592,7 +592,7 @@ private fun CalendarPage(
    },colors=ButtonDefaults.buttonColors(containerColor=N),shape=RoundedCornerShape(13.dp),contentPadding=PaddingValues(horizontal=28.dp,vertical=12.dp)){Text("保存记工",fontWeight=FontWeight.Bold)}
   }
  }){pad->
-  Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=9.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+  Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal=12.dp,vertical=7.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
    Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){
     Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=9.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
      Row(verticalAlignment=Alignment.CenterVertically){
@@ -603,7 +603,7 @@ private fun CalendarPage(
      }
      Row(verticalAlignment=Alignment.CenterVertically){
       TextButton(onClick={val n=month.minusMonths(1);month=n;date=n.atDay(date.dayOfMonth.coerceAtMost(n.lengthOfMonth()))},contentPadding=PaddingValues(horizontal=7.dp,vertical=0.dp)){Text("‹",fontSize=22.sp)}
-      Text(date.format(DateTimeFormatter.ofPattern("yyyy年M月d日 E",Locale.CHINA)),Modifier.weight(1f),color=N,fontWeight=FontWeight.Bold,fontSize=15.sp,textAlign=TextAlign.Center)
+      Text(date.format(DateTimeFormatter.ofPattern("yyyy年M月d日 E",Locale.CHINA)),Modifier.weight(1f),color=N,fontWeight=FontWeight.Bold,fontSize=13.sp,textAlign=TextAlign.Center)
       TextButton(onClick={val n=month.plusMonths(1);month=n;date=n.atDay(date.dayOfMonth.coerceAtMost(n.lengthOfMonth()))},contentPadding=PaddingValues(horizontal=7.dp,vertical=0.dp)){Text("›",fontSize=22.sp)}
      }
     }
@@ -637,10 +637,11 @@ private fun CalendarPage(
        else->{Field("其他费用金额（元）",fixedAmount){fixedAmount=it};Text("如需备注费用原因，可在下方备注填写。",color=MUT,fontSize=10.sp)}
       }
      }
-     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-      Column(Modifier.weight(1f)){Field("日工资（元）",rate){rate=it}}
-      Column(Modifier.weight(1f)){Field("标准工时",standard){standard=it}}
+     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+      Column(Modifier.weight(1f)){OutlinedTextField(rate,{rate=it},modifier=Modifier.fillMaxWidth(),label={Text("日工资（元）",fontSize=11.sp)},singleLine=true,textStyle=androidx.compose.ui.text.TextStyle(fontSize=13.sp),shape=RoundedCornerShape(10.dp))}
+      Column(Modifier.weight(1f)){OutlinedTextField(standard,{standard=it},modifier=Modifier.fillMaxWidth(),label={Text("标准工时",fontSize=11.sp)},singleLine=true,textStyle=androidx.compose.ui.text.TextStyle(fontSize=13.sp),shape=RoundedCornerShape(10.dp))}
      }
+     Text("本次预计工资：${cash(sum)}",color=N,fontSize=13.sp,fontWeight=FontWeight.Bold)
     }
    }
    Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){
@@ -667,5 +668,6 @@ private fun CalendarPage(
   }
  }
  if(duplicateItem!=null)AlertDialog(onDismissRequest={duplicateItem=null},title={Text("当天已有同项目记录")},text={Text("这个日期已经记录过「$project」。如果确实是不同工种或不同笔工，可以继续保存；否则建议返回检查，避免重复计算工资。")},confirmButton={TextButton(onClick={val item=duplicateItem;duplicateItem=null;if(item!=null)onSave(item)}){Text("仍然保存")}},dismissButton={TextButton(onClick={duplicateItem=null}){Text("返回检查")}})
+ if(showOtSettings)AlertDialog(onDismissRequest={showOtSettings=false},title={Text("加班设置")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("默认单价按日工资 ÷ 标准工时自动计算。",color=MUT,fontSize=12.sp);OutlinedTextField(otSettingInput,{otSettingInput=it},modifier=Modifier.fillMaxWidth(),label={Text("自定义加班金额（元/小时）")},singleLine=true,shape=RoundedCornerShape(10.dp));Text("当前默认单价：${cash(if(sh>0)r/sh else 0.0)}/小时",color=MUT,fontSize=11.sp)}},confirmButton={TextButton(onClick={val custom=otSettingInput.toDoubleOrNull();if(custom!=null&&custom>=0&&custom.isFinite()){value=custom.toString();mode="固定单价";showOtSettings=false}}){Text("保存自定义金额")}},dismissButton={Row{TextButton(onClick={mode="默认单价";showOtSettings=false}){Text("恢复默认")};TextButton(onClick={showOtSettings=false}){Text("取消")}}}})
 }
 @Composable private fun HourScroll(value:Double,zero:Boolean=false,onSelect:(Double)->Unit){val opts=(if(zero)listOf(0.0)else emptyList())+hours();LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){items(opts){v->val active=value==v;Box(Modifier.clip(RoundedCornerShape(10.dp)).background(if(active)N else Color(0xFFF0F2F7)).clickable{onSelect(v)}.padding(horizontal=12.dp,vertical=10.dp)){Text(if(v%1.0==0.0)v.toInt().toString()else v.toString(),color=if(active)GL else INK,fontWeight=FontWeight.Bold)}}}}
