@@ -69,9 +69,9 @@ private fun saveLogs(c:Context,ls:List<LogItem>){val a=JSONArray();ls.forEach{e-
    splash->Splash{ splash=false }
    editing!=null||tab==4->Editor(editing,picked,rate.toDoubleOrNull()?:0.0,standard.toDoubleOrNull()?:9.0,otMode,otValue.toDoubleOrNull()?:40.0,{editing=null;tab=0}){item->
     editing?.let{old->logs.removeAll{it.date==old.date}};logs.removeAll{it.date==item.date};logs.add(item);saveLogs(context,logs);month=YearMonth.from(LocalDate.parse(item.date));editing=null;tab=0}
-   else->Scaffold(containerColor=BG,topBar={Row(Modifier.fillMaxWidth().background(N).padding(horizontal=18.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("熊猫记工",color=GL,fontSize=21.sp,fontWeight=FontWeight.ExtraBold);Text("记工更轻松 · 工资更清晰",color=Color(0xFFB9C7DF),fontSize=11.sp)};IconButton(onClick={hide=!hide}){Icon(if(hide)Icons.Default.VisibilityOff else Icons.Default.Visibility,"隐私模式",tint=G)}}},
+   else->Scaffold(containerColor=BG,topBar={Row(Modifier.fillMaxWidth().background(N).padding(horizontal=14.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("熊猫记工",color=GL,fontSize=19.sp,fontWeight=FontWeight.ExtraBold);Text("记工更轻松 · 工资更清晰",color=Color(0xFFB9C7DF),fontSize=11.sp)};IconButton(onClick={hide=!hide}){Icon(if(hide)Icons.Default.VisibilityOff else Icons.Default.Visibility,"隐私模式",tint=G)}}},
     bottomBar={NavigationBar(containerColor=N){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Text("▦",fontSize=21.sp)},label={Text("日历")},colors=nav());NavigationBarItem(tab==2,{tab=2},{Text("¥",fontSize=20.sp,fontWeight=FontWeight.Bold)},label={Text("工资")},colors=nav());NavigationBarItem(tab==3,{tab=3},{Text("⚙",fontSize=19.sp)},label={Text("我的")},colors=nav())}},
-    floatingActionButton={if(tab!=3)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Icon(Icons.Default.Add,"新增记工")}}){pad->
+    floatingActionButton={if(tab!=3)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Text("记一笔",modifier=Modifier.padding(horizontal=12.dp),fontWeight=FontWeight.Bold,fontSize=14.sp)}}){pad->
      when(tab){
       0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,total,days,ot,extra,hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)})
       1->CalendarPage(Modifier.fillMaxSize().padding(pad),month,{month=it},logs,hide){d,e->picked=d;editing=e;tab=4}
@@ -104,18 +104,18 @@ private fun Home(
     val byDate = items.associateBy { it.date }
     LazyColumn(
         modifier = modifier.padding(horizontal = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 14.dp, bottom = 85.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 72.dp)
     ) {
         item {
             Card(
                 shape = RoundedCornerShape(23.dp),
                 colors = CardDefaults.cardColors(containerColor = N)
             ) {
-                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     Text("本月累计工资", color = Color(0xFFBAC8DF), fontSize = 13.sp)
-                    Text(if (hide) "¥ ••••••" else cash(total), color = GL, fontSize = 31.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.height(12.dp))
+                    Text(if (hide) "¥ ••••••" else cash(total), color = GL, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Metric("出勤天数", if (hide) "••" else "%.1f天".format(days))
                         Metric("加班时长", if (hide) "••" else "%.1f小时".format(ot))
@@ -142,7 +142,7 @@ private fun Home(
                         Row(Modifier.fillMaxWidth()) {
                             repeat(7) { column ->
                                 val day = week * 7 + column - offset + 1
-                                Box(Modifier.weight(1f).height(48.dp).padding(2.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.weight(1f).height(39.dp).padding(1.dp), contentAlignment = Alignment.Center) {
                                     if (day in 1..month.lengthOfMonth()) {
                                         val date = month.atDay(day)
                                         val entry = byDate[date.toString()]
