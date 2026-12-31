@@ -62,21 +62,21 @@ private fun cash(v:Double)="¥"+String.format(Locale.CHINA,"%,.2f",v)
 private fun hours()=(2..20).map{it/2.0}
 private data class LogItem(val date:String,val project:String,val attendance:String,val workHours:Double,val dayRate:Double,
  val standardHours:Double,val overtimeHours:Double,val overtimeMode:String,val overtimeValue:Double,val allowance:Double,val note:String,
- val id:String=UUID.randomUUID().toString(),val legacyJson:String="",val allowanceDetails:String="",val customPay:Double=0.0,val useCustom:Boolean=false){
+ val id:String=UUID.randomUUID().toString(),val legacyJson:String="",val allowanceDetails:String="",val customPay:Double=0.0,val useCustom:Boolean=false,val workType:String="点工",val quantity:Double=1.0,val unit:String="项",val unitPrice:Double=0.0,val fixedAmount:Double=0.0){
  val days get()=when(attendance){"一个工"->1.0;"半天"->0.5;"选小时"->if(standardHours>0)workHours/standardHours else 0.0;else->0.0}
  val base get()=when(attendance){"一个工"->dayRate;"半天"->dayRate/2;"选小时"->if(standardHours>0)dayRate/standardHours*workHours else 0.0;else->0.0}
  val otPay get()=if(overtimeMode=="倍率")(if(standardHours>0)dayRate/standardHours else 0.0)*overtimeValue*overtimeHours else overtimeValue*overtimeHours
- val pay get()=if(useCustom)customPay else base+otPay+allowance
+ val pay get()=when(workType){"包工","其他费用"->fixedAmount;"短工","工程量"->quantity*unitPrice;else->if(useCustom)customPay else base+otPay+allowance}
 }
 private fun loadLogs(c:Context):List<LogItem>{
  val raw=pref(c).getString("entries","[]")?:"[]"
  return runCatching{val a=JSONArray(raw);(0 until a.length()).map{i->val o=a.getJSONObject(i)
-  if(o.has("attendance")) LogItem(o.optString("date"),o.optString("project",""),o.optString("attendance","一个工"),o.optDouble("workHours",9.0),o.optDouble("dayRate",0.0),o.optDouble("standardHours",9.0),o.optDouble("overtimeHours",0.0),o.optString("overtimeMode","固定单价"),o.optDouble("overtimeValue",0.0),o.optDouble("allowance",0.0),o.optString("note",""),o.optString("id").ifBlank{UUID.randomUUID().toString()},o.toString(),o.optString("allowanceDetails",""),o.optDouble("customPay",0.0),o.optBoolean("useCustom",false))
+  if(o.has("attendance")) LogItem(o.optString("date"),o.optString("project",""),o.optString("attendance","一个工"),o.optDouble("workHours",9.0),o.optDouble("dayRate",0.0),o.optDouble("standardHours",9.0),o.optDouble("overtimeHours",0.0),o.optString("overtimeMode","固定单价"),o.optDouble("overtimeValue",0.0),o.optDouble("allowance",0.0),o.optString("note",""),o.optString("id").ifBlank{UUID.randomUUID().toString()},o.toString(),o.optString("allowanceDetails",""),o.optDouble("customPay",0.0),o.optBoolean("useCustom",false),o.optString("workType","点工"),o.optDouble("quantity",1.0),o.optString("unit","项"),o.optDouble("unitPrice",0.0),o.optDouble("fixedAmount",0.0))
   else {val m=o.optString("morning","上班");val a2=o.optString("afternoon","上班");val h=(if(m=="上班")o.optDouble("morningHours",4.5) else if(m=="半天")4.5 else 0.0)+(if(a2=="上班")o.optDouble("afternoonHours",4.5) else if(a2=="半天")4.5 else 0.0);val att=if(h==0.0)"休息" else if(h>=9)"一个工" else if(h==4.5)"半天" else "选小时"
    LogItem(o.optString("date"),o.optString("project",""),att,h,o.optDouble("dayRate",0.0),9.0,o.optDouble("overtimeHours",0.0),"固定单价",o.optDouble("overtimeRate",0.0),o.optDouble("allowance",0.0),o.optString("note",""),o.optString("id").ifBlank{UUID.randomUUID().toString()},o.toString(),o.optString("allowanceDetails",""),o.optDouble("customPay",0.0),o.optBoolean("useCustom",false))}
  }}.getOrDefault(emptyList())
 }
-private fun saveLogs(c:Context,ls:List<LogItem>){val a=JSONArray();ls.forEach{e->val o=runCatching{JSONObject(e.legacyJson)}.getOrElse{JSONObject()};o.put("id",e.id).put("date",e.date).put("project",e.project).put("attendance",e.attendance).put("workHours",e.workHours).put("dayRate",e.dayRate).put("standardHours",e.standardHours).put("overtimeHours",e.overtimeHours).put("overtimeMode",e.overtimeMode).put("overtimeValue",e.overtimeValue).put("allowance",e.allowance).put("allowanceDetails",e.allowanceDetails).put("customPay",e.customPay).put("useCustom",e.useCustom).put("note",e.note);a.put(o)};pref(c).edit().putString("entries",a.toString()).apply()}
+private fun saveLogs(c:Context,ls:List<LogItem>){val a=JSONArray();ls.forEach{e->val o=runCatching{JSONObject(e.legacyJson)}.getOrElse{JSONObject()};o.put("id",e.id).put("date",e.date).put("project",e.project).put("attendance",e.attendance).put("workHours",e.workHours).put("dayRate",e.dayRate).put("standardHours",e.standardHours).put("overtimeHours",e.overtimeHours).put("overtimeMode",e.overtimeMode).put("overtimeValue",e.overtimeValue).put("allowance",e.allowance).put("allowanceDetails",e.allowanceDetails).put("customPay",e.customPay).put("useCustom",e.useCustom).put("workType",e.workType).put("quantity",e.quantity).put("unit",e.unit).put("unitPrice",e.unitPrice).put("fixedAmount",e.fixedAmount).put("note",e.note);a.put(o)};pref(c).edit().putString("entries",a.toString()).apply()}
 private data class ProjectRule(val dayRate:Double,val standardHours:Double,val overtimeMode:String,val overtimeValue:Double)
 private fun loadProjectRule(c:Context,name:String):ProjectRule?{return runCatching{val all=JSONObject(pref(c).getString("project_rules","{}")?:"{}");val o=all.optJSONObject(name)?:return@runCatching null;ProjectRule(o.optDouble("dayRate",0.0),o.optDouble("standardHours",9.0),o.optString("overtimeMode","固定单价"),o.optDouble("overtimeValue",40.0))}.getOrNull()}
 private fun saveProjectRule(c:Context,item:LogItem){if(item.project.isBlank())return;runCatching{val all=JSONObject(pref(c).getString("project_rules","{}")?:"{}");all.put(item.project,JSONObject().put("dayRate",item.dayRate).put("standardHours",item.standardHours).put("overtimeMode",item.overtimeMode).put("overtimeValue",item.overtimeValue));pref(c).edit().putString("project_rules",all.toString()).apply()}}
@@ -513,7 +513,11 @@ private fun CalendarPage(
  var date by remember{mutableStateOf(runCatching{LocalDate.parse(old?.date?:initialDate.toString())}.getOrDefault(initialDate))}
  var month by remember{mutableStateOf(YearMonth.from(date))}
  var project by remember{mutableStateOf(old?.project?:"")}
- var workType by remember{mutableStateOf("点工")}
+ var workType by remember{mutableStateOf(old?.workType?:"点工")}
+ var quantity by remember{mutableStateOf((old?.quantity?:1.0).toString())}
+ var unit by remember{mutableStateOf(old?.unit?:"项")}
+ var unitPrice by remember{mutableStateOf((old?.unitPrice?:0.0).toString())}
+ var fixedAmount by remember{mutableStateOf((old?.fixedAmount?:0.0).toString())}
  var attendance by remember{mutableStateOf(old?.attendance?:"一个工")}
  var workHours by remember{mutableDoubleStateOf(old?.workHours?:initialStandard)}
  var rate by remember{mutableStateOf((old?.dayRate?:initialRate).toString())}
@@ -538,14 +542,19 @@ private fun CalendarPage(
  val al=allowance.toDoubleOrNull()?:0.0
  val base=when(attendance){"一个工"->r;"半天"->r/2;"选小时"->if(sh>0)r/sh*workHours else 0.0;else->0.0}
  val otPay=if(mode=="倍率")(if(sh>0)r/sh else 0.0)*ov*otHours else ov*otHours
- val sum=if(useCustom)customPay.toDoubleOrNull()?:0.0 else base+otPay+al
+ val qty=quantity.toDoubleOrNull()?:0.0
+ val price=unitPrice.toDoubleOrNull()?:0.0
+ val fixed=fixedAmount.toDoubleOrNull()?:0.0
+ val sum=when(workType){"包工","其他费用"->fixed;"短工","工程量"->qty*price;else->if(useCustom)customPay.toDoubleOrNull()?:0.0 else base+otPay+al}
  Scaffold(containerColor=BG,topBar={TopAppBar(title={Text(if(old==null)"新增记工"else"修改记工",color=Color.White,fontWeight=FontWeight.Bold,fontSize=18.sp)},navigationIcon={TextButton(onClick=onBack){Text("取消",color=GL)}},colors=TopAppBarDefaults.topAppBarColors(containerColor=N))},bottomBar={
   Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(1.dp)){Text("本次预计工资",color=MUT,fontSize=10.sp);Text(cash(sum),color=N,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}
    Button(onClick={
-    if(workType!="点工")error="包工、短工、工程量及其他费用将在第4项完善，请先选择点工记录"
-    else if(rate.toDoubleOrNull()==null||r<0||standard.toDoubleOrNull()==null||sh<=0||workHours<0||otHours<0||value.toDoubleOrNull()==null||ov<0||allowance.toDoubleOrNull()==null||al<0||(useCustom&&(customPay.toDoubleOrNull()==null||customPay.toDoubleOrNull()!!<0)))error="请检查日薪、标准工时、加班单价和补贴金额"
-    else{val candidate=LogItem(date.toString(),project,attendance,workHours,r,sh,otHours,mode,ov,al,note,old?.id?:UUID.randomUUID().toString(),old?.legacyJson?:"",allowanceDetails,if(useCustom)(customPay.toDoubleOrNull()?:0.0)else(old?.customPay?:0.0),useCustom);val duplicate=project.isNotBlank()&&loadLogs(context).any{it.id!=old?.id&&it.date==candidate.date&&it.project.trim()==candidate.project.trim()};if(duplicate)duplicateItem=candidate else onSave(candidate)}
+    if(project.isBlank())error="请填写工作项目"
+    else if(workType=="点工"&&(rate.toDoubleOrNull()==null||r<0||standard.toDoubleOrNull()==null||sh<=0||workHours<0||otHours<0||value.toDoubleOrNull()==null||ov<0||allowance.toDoubleOrNull()==null||al<0||(useCustom&&(customPay.toDoubleOrNull()==null||customPay.toDoubleOrNull()!!<0))))error="请检查日薪、标准工时、加班单价和补贴金额"
+    else if(workType=="包工"||workType=="其他费用"){if(fixedAmount.toDoubleOrNull()==null||fixed<0)error="请输入有效的结算金额"}
+    else if(workType=="短工"||workType=="工程量"){if(quantity.toDoubleOrNull()==null||qty<=0||unitPrice.toDoubleOrNull()==null||price<0)error="请输入有效的数量和单价"}
+    if(error.isBlank()){val candidate=LogItem(date.toString(),project,attendance,workHours,r,sh,otHours,mode,ov,al,note,old?.id?:UUID.randomUUID().toString(),old?.legacyJson?:"",allowanceDetails,if(useCustom)(customPay.toDoubleOrNull()?:0.0)else(old?.customPay?:0.0),useCustom,workType,qty,unit,price,fixed);val duplicate=project.isNotBlank()&&loadLogs(context).any{it.id!=old?.id&&it.date==candidate.date&&it.project.trim()==candidate.project.trim()};if(duplicate)duplicateItem=candidate else onSave(candidate)}
    },colors=ButtonDefaults.buttonColors(containerColor=N),shape=RoundedCornerShape(13.dp),contentPadding=PaddingValues(horizontal=28.dp,vertical=12.dp)){Text("保存记工",fontWeight=FontWeight.Bold)}
   }
  }){pad->
@@ -587,7 +596,12 @@ private fun CalendarPage(
       if(attendance=="选小时"){Text("工作时长：$workHours 小时",color=MUT,fontSize=11.sp);HourScroll(workHours){workHours=it}}
      }else{
       Text(when(workType){"包工"->"包工记录";"短工"->"短工记录";"工程量"->"工程量记录";else->"其他费用记录"},color=INK,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
-      Text("该类型的独立计价与保存字段需要同步扩展数据模型，本轮先完成紧凑布局，不将点工工资冒充为该类型金额。",color=MUT,fontSize=10.sp)
+      when(workType){
+       "包工"->{Field("包工结算总额（元）",fixedAmount){fixedAmount=it};Text("按整项工程结算，金额直接计入工资汇总。",color=MUT,fontSize=10.sp)}
+       "短工"->{Field("短工天数",quantity){quantity=it};Field("每日单价（元）",unitPrice){unitPrice=it};Text("计算方式：天数 × 每日单价",color=MUT,fontSize=10.sp)}
+       "工程量"->{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Column(Modifier.weight(1f)){Field("工程数量",quantity){quantity=it}};Column(Modifier.weight(1f)){Field("计量单位",unit){unit=it}}};Field("每单位单价（元）",unitPrice){unitPrice=it};Text("计算方式：工程数量 × 单价",color=MUT,fontSize=10.sp)}
+       else->{Field("其他费用金额（元）",fixedAmount){fixedAmount=it};Text("如需备注费用原因，可在下方备注填写。",color=MUT,fontSize=10.sp)}
+      }
      }
      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
       Column(Modifier.weight(1f)){Field("日工资（元）",rate){rate=it}}
