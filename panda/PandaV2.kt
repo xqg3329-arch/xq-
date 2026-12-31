@@ -105,8 +105,7 @@ private fun saveAllProjectRules(c:Context,items:Map<String,ProjectRule>){val o=J
    editing!=null||tab==4->Editor(editing,context,picked,rate.toDoubleOrNull()?:0.0,standard.toDoubleOrNull()?:9.0,otMode,otValue.toDoubleOrNull()?:40.0,selectedProject,{editing=null;tab=0}){item->
     if(editing==null)saveProjectRule(context,item)
     editing?.let{old->logs.removeAll{it.id==old.id}};logs.add(item);saveLogs(context,logs);month=YearMonth.from(LocalDate.parse(item.date));editing=null;tab=0}
-   else->Scaffold(containerColor=BG,topBar={Row(Modifier.fillMaxWidth().background(N).padding(horizontal=18.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("熊猫记工",color=GL,fontSize=21.sp,fontWeight=FontWeight.ExtraBold);Text("记工更轻松 · 工资更清晰",color=Color(0xFFB9C7DF),fontSize=11.sp)}}},
-    bottomBar={NavigationBar(containerColor=Color.White){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==5,{tab=5},{Icon(Icons.Default.EditCalendar,null)},label={Text("记工")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.BarChart,null)},label={Text("统计")},colors=nav());NavigationBarItem(tab==2||tab==6,{tab=2},{Icon(Icons.Default.Person,null)},label={Text("我的")},colors=nav())}},
+   else->Scaffold(containerColor=BG,bottomBar={NavigationBar(containerColor=Color.White){NavigationBarItem(tab==0,{tab=0},{Icon(Icons.Default.Home,null)},label={Text("首页")},colors=nav());NavigationBarItem(tab==5,{tab=5},{Icon(Icons.Default.EditCalendar,null)},label={Text("记工")},colors=nav());NavigationBarItem(tab==1,{tab=1},{Icon(Icons.Default.BarChart,null)},label={Text("统计")},colors=nav());NavigationBarItem(tab==2||tab==6,{tab=2},{Icon(Icons.Default.Person,null)},label={Text("我的")},colors=nav())}},
     floatingActionButton={if(tab!=2 && tab!=3 && tab!=6)FloatingActionButton(onClick={picked=LocalDate.now();editing=null;tab=4},containerColor=G,contentColor=N){Icon(Icons.Default.Add,"新增记工")}}){pad->
      when(tab){
       0->Home(Modifier.fillMaxSize().padding(pad),month,{month=it},list,logs.toList(),total,days,ot,extra,list.sumOf{it.pay}-loadPayments(context).filter{runCatching{YearMonth.from(LocalDate.parse(it.date))==month}.getOrDefault(false)}.sumOf{it.amount},hide,{d,e->picked=d;editing=e;tab=4},{e->logs.remove(e);saveLogs(context,logs)},{hide=!hide},{name->selectedProject=name},{tab=3},{tab=1},{tab=5},{tab=2},{tab=6})
@@ -221,16 +220,12 @@ private fun Home(
    IconButton(onClick=onPayroll){Icon(Icons.Default.ReceiptLong,"工资流水",tint=N)}
    TextButton(onClick=onToggleHide){Icon(if(hide)Icons.Default.VisibilityOff else Icons.Default.Visibility,null,tint=N);Text(if(hide)"显示"else"隐私",color=N,fontSize=11.sp)}
   }}
-  item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(15.dp),elevation=CardDefaults.cardElevation(1.dp)){Column(Modifier.fillMaxWidth().padding(horizontal=13.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
-   Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("当前班组 / 项目",color=MUT,fontSize=10.sp);Text(currentProject,color=INK,fontSize=14.sp,fontWeight=FontWeight.Bold)};TextButton(onClick=onSettings){Text("切换 / 管理  ›",color=N,fontSize=11.sp)}}
-   if(projectNames.isNotEmpty())LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){items(projectNames.take(8)){name->Box(Modifier.clip(RoundedCornerShape(18.dp)).background(if(name==currentProject)B else BG).clickable{currentProject=name}.padding(horizontal=10.dp,vertical=7.dp)){Text(name,color=if(name==currentProject)N else MUT,fontSize=10.sp,fontWeight=if(name==currentProject)FontWeight.Bold else FontWeight.Normal)}}}
-  }}}
+
   item{Card(colors=CardDefaults.cardColors(containerColor=N),shape=RoundedCornerShape(17.dp),elevation=CardDefaults.cardElevation(1.dp)){Column(Modifier.fillMaxWidth().clickable{wageExpanded=!wageExpanded}.padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(month.format(DateTimeFormatter.ofPattern("yyyy年M月"))+" · 应得工资",color=Color(0xFFD8E9FF),fontSize=11.sp);Text(if(hide)"¥ ••••••"else cash(total),color=Color.White,fontSize=27.sp,fontWeight=FontWeight.ExtraBold)};Column(horizontalAlignment=Alignment.End){Text("待结算",color=Color(0xFFD8E9FF),fontSize=10.sp);Text(if(hide)"¥••••"else cash(pending),color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold);Text(if(wageExpanded)"收起详情⌃"else"展开详情⌄",color=Color(0xFFD8E9FF),fontSize=10.sp)}}
    if(wageExpanded){Divider(color=Color(0x5588BFFF));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Metric("出勤工数","%.1f工".format(days));Metric("加班时长","%.1f小时".format(ot));Metric("补贴费用",if(hide)"¥••••"else cash(extra))}}
   }}}
   item{Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(16.dp),elevation=CardDefaults.cardElevation(1.dp)){Column(Modifier.fillMaxWidth().padding(vertical=9.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){QuickAction("▣","记工"){onPick(today,null)};QuickAction("▤","记账"){onPayroll()};QuickAction("▦","项目管理"){onProjects()}};Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){QuickAction("¥","工资结算"){onPayroll()};QuickAction("☁","数据备份"){onSettings()};QuickAction("•••","更多功能"){onSettings()}}}}}
-  item{HomeCalendar(month,items,hide,onMonth,onPick)}
   item{Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFE5F2FF)),shape=RoundedCornerShape(15.dp)){Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("记工有记录，工资更清楚",color=Color(0xFF145FA8),fontSize=13.sp,fontWeight=FontWeight.Bold);Text("每天记一笔，月底自动汇总出勤与收入",color=Color(0xFF52789E),fontSize=10.sp)};Text("熊猫记工",color=N,fontSize=12.sp,fontWeight=FontWeight.ExtraBold)}}}
   item{Row(verticalAlignment=Alignment.CenterVertically){Text("最近记工",Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold,fontSize=15.sp);TextButton(onClick=onRecords){Text("全部记录 ›",color=N,fontSize=11.sp)}}}
   if(items.isEmpty())item{Text("还没有记工记录，点击「立即记工」开始记录。",Modifier.fillMaxWidth().padding(18.dp),color=MUT,fontSize=12.sp,textAlign=TextAlign.Center)}
@@ -242,7 +237,7 @@ private fun ProjectsScreen(modifier:Modifier,context:Context,logs:List<LogItem>,
  val rules=remember{loadAllProjectRules(context)}
  val names=(rules.keys+logs.map{it.project}.filter{it.isNotBlank()}).distinct().sorted()
  LazyColumn(modifier.padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(top=14.dp,bottom=90.dp)){
-  item{PageHeading("项目 / 班组","查看各项目记工与工资规则")}
+  item{PageHeading("项目管理","查看各项目工时与工资规则")}
   item{Card(colors=CardDefaults.cardColors(containerColor=N),shape=RoundedCornerShape(17.dp),elevation=CardDefaults.cardElevation(2.dp)){Row(Modifier.fillMaxWidth().padding(horizontal=15.dp,vertical=14.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Column{Text("项目总数",color=Color(0xFFD8E9FF),fontSize=11.sp);Text("${names.size}",color=Color.White,fontSize=23.sp,fontWeight=FontWeight.Bold)};Column(horizontalAlignment=Alignment.End){Text("累计记工收入",color=Color(0xFFD8E9FF),fontSize=11.sp);Text(cash(logs.sumOf{it.pay}),color=Color.White,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}}}}
   item{Button(onClick=onAdd,modifier=Modifier.fillMaxWidth().height(46.dp),shape=RoundedCornerShape(12.dp),colors=ButtonDefaults.buttonColors(containerColor=N)){Icon(Icons.Default.Add,null);Spacer(Modifier.width(6.dp));Text("新增项目记工",fontWeight=FontWeight.Bold)}}
   if(names.isEmpty())item{Card(colors=CardDefaults.cardColors(containerColor=Color.White)){Column(Modifier.fillMaxWidth().padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally){Text("还没有项目",color=INK,fontWeight=FontWeight.Bold);Text("新增一条记工后，项目会自动显示在这里。",color=MUT,fontSize=12.sp)}}}
@@ -282,8 +277,6 @@ private fun RecordsScreen(
     }
    }
   }
-  item{HomeCalendar(month,records,hide,onMonth,onPick)}
-  item{Text("按日期查看每天的出勤与工资；点击日期可新增或修改记录。",Modifier.padding(horizontal=3.dp),color=MUT,fontSize=11.sp)}
   item{
    Row(verticalAlignment=Alignment.CenterVertically){
     Text("每日记录",Modifier.weight(1f),color=INK,fontWeight=FontWeight.Bold,fontSize=16.sp)
