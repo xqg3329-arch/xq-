@@ -193,7 +193,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
     Row(Modifier.fillMaxWidth()){
      repeat(7){column->
       val day=week*7+column-offset+1
-      Box(Modifier.weight(1f).height(56.dp).padding(2.dp),contentAlignment=Alignment.Center){
+      Box(Modifier.weight(1f).height(64.dp).padding(2.dp),contentAlignment=Alignment.Center){
        if(day in 1..month.lengthOfMonth()){
         val date=month.atDay(day);val dayItems=byDate[date.toString()].orEmpty()
         val workUnits=dayItems.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+dayItems.filter{it.workType=="短工"}.sumOf{it.days}
@@ -202,7 +202,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(dayItems.isNotEmpty())dayColor else BG).clickable{onPick(date,dayItems.firstOrNull())}.padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
          Text("$day",color=if(dayItems.isNotEmpty())Color.White else if(date==LocalDate.now())N else INK,fontWeight=FontWeight.ExtraBold,fontSize=13.sp)
          if(workUnits>0.0)Text(if(workUnits%1.0==0.0)"${workUnits.toInt()}工" else String.format(Locale.CHINA,"%.1f工",workUnits),fontSize=8.sp,color=Color.White,maxLines=1,fontWeight=FontWeight.ExtraBold)
-         if(overtime>0.0)Text("加班"+String.format(Locale.CHINA,"%.1f小时",overtime),fontSize=8.sp,color=Color(0xFFE2B8FF),maxLines=1,fontWeight=FontWeight.ExtraBold)
+         if(overtime>0.0)Text("加班"+(if(overtime%1.0==0.0)overtime.toInt().toString()else String.format(Locale.CHINA,"%.1f",overtime))+"小时",fontSize=9.sp,color=Color(0xFFE2B8FF),maxLines=1,softWrap=false,fontWeight=FontWeight.ExtraBold)
         }
        }
       }
