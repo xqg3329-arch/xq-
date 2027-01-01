@@ -197,12 +197,14 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
        if(day in 1..month.lengthOfMonth()){
         val date=month.atDay(day);val dayItems=byDate[date.toString()].orEmpty()
         val workUnits=dayItems.filter{it.workType=="点工"}.sumOf{it.days}.coerceAtMost(1.0)+dayItems.filter{it.workType=="短工"}.sumOf{it.days}
-        val overtime=dayItems.sumOf{it.overtimeHours}
+        // 逐条提取有效加班值，避免单条异常数值污染整天的 sumOf 结果
+        val overtimeValues=dayItems.mapNotNull{entry->entry.overtimeHours.takeIf{it.isFinite()&&it>0.0}}
+        val overtime=overtimeValues.sum()
         val dayColor=when{dayItems.any{it.workType=="点工"&&it.attendance=="一个工"}->Color(0xFF2878C7);dayItems.any{it.workType=="点工"&&(it.attendance=="半天"||it.attendance=="选小时")}||dayItems.any{it.workType=="短工"||it.workType=="工程量"}->Color(0xFF7657B8);dayItems.any{it.attendance=="休息"}->Color(0xFF278A78);else->Color(0xFF2878C7)}
-        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(dayItems.isNotEmpty())dayColor else BG).clickable{onPick(date,dayItems.firstOrNull())}.padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-         Text("$day",color=if(dayItems.isNotEmpty())Color.White else if(date==LocalDate.now())N else INK,fontWeight=FontWeight.ExtraBold,fontSize=13.sp)
+        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(dayItems.isNotEmpty())dayColor else BG).clickable{onPick(date,dayItems.firstOrNull())}.padding(vertical=2.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+         Text("$day",color=if(dayItems.isNotEmpty())Color.White else if(date==LocalDate.now())N else INK,fontWeight=FontWeight.ExtraBold,fontSize=13.sp,maxLines=1)
          if(workUnits>0.0)Text(if(workUnits%1.0==0.0)"${workUnits.toInt()}工" else String.format(Locale.CHINA,"%.1f工",workUnits),fontSize=8.sp,color=Color.White,maxLines=1,fontWeight=FontWeight.ExtraBold)
-         if(overtime>0.0)Text((if(overtime%1.0==0.0)overtime.toInt().toString()else String.format(Locale.CHINA,"%.1f",overtime))+"h",Modifier.fillMaxWidth(),fontSize=8.sp,color=Color(0xFFE2B8FF),maxLines=1,softWrap=false,textAlign=TextAlign.Center,fontWeight=FontWeight.ExtraBold)
+         if(overtimeValues.isNotEmpty())Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Color(0xFFFFD6FF)).padding(horizontal=1.dp,vertical=1.dp),contentAlignment=Alignment.Center){Text((if(overtime%1.0==0.0)overtime.toInt().toString()else String.format(Locale.CHINA,"%.1f",overtime))+"h",fontSize=9.sp,color=Color(0xFF6A1B9A),maxLines=1,softWrap=false,fontWeight=FontWeight.ExtraBold)}
         }
        }
       }
