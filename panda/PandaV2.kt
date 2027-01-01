@@ -204,7 +204,7 @@ private fun HomeCalendar(month:YearMonth,items:List<LogItem>,hide:Boolean,onMont
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)).background(if(dayItems.isNotEmpty())dayColor else BG).clickable{onPick(date,dayItems.firstOrNull())}.padding(vertical=2.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
          Text("$day",color=if(dayItems.isNotEmpty())Color.White else if(date==LocalDate.now())N else INK,fontWeight=FontWeight.ExtraBold,fontSize=13.sp,maxLines=1)
          if(workUnits>0.0)Text(if(workUnits%1.0==0.0)"${workUnits.toInt()}工" else String.format(Locale.CHINA,"%.1f工",workUnits),fontSize=8.sp,color=Color.White,maxLines=1,fontWeight=FontWeight.ExtraBold)
-         if(overtimeValues.isNotEmpty())Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Color(0xFFFFD6FF)).padding(horizontal=1.dp,vertical=1.dp),contentAlignment=Alignment.Center){Text((if(overtime%1.0==0.0)overtime.toInt().toString()else String.format(Locale.CHINA,"%.1f",overtime))+"h",fontSize=9.sp,color=Color(0xFF6A1B9A),maxLines=1,softWrap=false,fontWeight=FontWeight.ExtraBold)}
+         if(overtimeValues.isNotEmpty())Text((if(overtime%1.0==0.0)overtime.toInt().toString()else String.format(Locale.CHINA,"%.1f",overtime))+"h",Modifier.fillMaxWidth().padding(vertical=1.dp),fontSize=9.sp,color=Color(0xFFFFD6FF),maxLines=1,softWrap=false,textAlign=TextAlign.Center,fontWeight=FontWeight.ExtraBold)
         }
        }
       }
