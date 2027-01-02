@@ -572,6 +572,8 @@ private fun CalendarPage(
  var showOtSettings by remember{mutableStateOf(false)}
  var otSettingInput by remember{mutableStateOf(value)}
  var projectMenu by remember{mutableStateOf(false)}
+ var showProjectEdit by remember{mutableStateOf(false)}
+ var projectEditInput by remember{mutableStateOf(project)}
  var allowance by remember{mutableStateOf((old?.allowance?:0.0).toString())}
  var allowanceDetails by remember{mutableStateOf(old?.allowanceDetails?:"")}
  var customPay by remember{mutableStateOf((old?.customPay?:0.0).toString())}
@@ -632,7 +634,7 @@ private fun CalendarPage(
       }
       DropdownMenu(expanded=projectMenu,onDismissRequest={projectMenu=false}){
        savedProjects.keys.sorted().forEach{name->DropdownMenuItem(text={Text(name)},onClick={project=name;projectMenu=false;savedProjects[name]?.let{rule->rate=rule.dayRate.toString();standard=rule.standardHours.toString();mode=rule.overtimeMode;value=rule.overtimeValue.toString()}})}
-       DropdownMenuItem(text={Text("自定义项目名称…")},onClick={projectMenu=false;showNote=showNote})
+       DropdownMenuItem(text={Text("自定义项目名称…")},onClick={projectMenu=false;projectEditInput=project;showProjectEdit=true})
       }
      }
      if(savedProjects.isEmpty())Text("可直接选择项目或在保存时使用项目名称",color=MUT,fontSize=10.sp)
@@ -703,6 +705,13 @@ private fun CalendarPage(
   }
  }
  if(duplicateItem!=null)AlertDialog(onDismissRequest={duplicateItem=null},title={Text("当天已有同项目记录")},text={Text("这个日期已经记录过「$project」。如果确实是不同工种或不同笔工，可以继续保存；否则建议返回检查，避免重复计算工资。")},confirmButton={TextButton(onClick={val item=duplicateItem;duplicateItem=null;if(item!=null)onSave(item)}){Text("仍然保存")}},dismissButton={TextButton(onClick={duplicateItem=null}){Text("返回检查")}})
+ if(showProjectEdit) AlertDialog(
+  onDismissRequest={showProjectEdit=false},
+  title={Text("项目名称")},
+  text={OutlinedTextField(value=projectEditInput,onValueChange={projectEditInput=it},singleLine=true,label={Text("请输入项目名称")})},
+  confirmButton={TextButton(onClick={project=projectEditInput.trim();showProjectEdit=false;loadProjectRule(context,project)?.let{rule->rate=rule.dayRate.toString();standard=rule.standardHours.toString();mode=rule.overtimeMode;value=rule.overtimeValue.toString()}}){Text("确定")}},
+  dismissButton={TextButton(onClick={showProjectEdit=false}){Text("取消")}}
+ )
  if(showOtSettings) AlertDialog(
   onDismissRequest={showOtSettings=false},
   title={Text("加班设置")},
